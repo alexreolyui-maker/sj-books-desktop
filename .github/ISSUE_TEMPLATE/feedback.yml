@@ -1,0 +1,43 @@
+name: Try SJ Books and send feedback
+description: Tell us what worked and where you got stuck using fictional data.
+title: "[Beta] Practice invoice feedback"
+body:
+  - type: markdown
+    attributes:
+      value: |
+        [Try the sample invoice](https://alexreolyui-maker.github.io/sj-books-desktop/#challenge) or open the desktop practice company.
+        This report is **public**. Use fictional details only. Never attach a database, real invoice, backup, personal information or login details.
+  - type: dropdown
+    id: platform
+    attributes:
+      label: Where did you try it?
+      options:
+        - Browser demo
+        - Windows desktop
+        - Mac desktop
+        - I could not install it
+    validations:
+      required: true
+  - type: dropdown
+    id: result
+    attributes:
+      label: What happened with the MYR 350 practice invoice?
+      options:
+        - I saw MYR 200 due after a MYR 150 payment
+        - I saw a different balance
+        - I got stuck before the payment
+        - I tried another task
+    validations:
+      required: true
+  - type: textarea
+    id: experience
+    attributes:
+      label: What worked or felt confusing?
+      placeholder: Tell us the step, what you expected, what happened and one change you would like.
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: App version and operating system or browser
+      placeholder: For example, SJ Books 0.1.0 on Windows 11 or Safari on iPhone
