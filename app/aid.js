@@ -6,8 +6,7 @@
 function summary(state) {
   const book = state?.book;
   const report = state?.report;
-  if (!book || !report || typeof book.currency !== 'string' || !/^[A-Z]{3}$/.test(book.currency))
-    return '';
+  if (!book || !report || typeof book.currency !== 'string' || !/^[A-Z]{3}$/.test(book.currency)) return '';
   const fields = ['cash', 'income', 'expense', 'profit', 'equity', 'receivable', 'payable'];
   if (!fields.every((field) => Number.isSafeInteger(report[field]))) return '';
   if (!Array.isArray(book.entries) || !Array.isArray(book.orders) || !report.open) return '';
@@ -80,6 +79,41 @@ const guides = [
     'How do I correct a posted entry?',
     'Back up first. In Transactions, open the entry and choose Reverse. Check the date and enter a reason. For an invoice or bill, reverse its payments first. Enter the correction once with a new reference and check the report. Reimporting a CSV does not edit the original entry.',
   ],
+  [
+    'setup',
+    'Which tools should I enable?',
+    'Open Settings and choose Nature of business. A shop may use Cashier and Stock. A distributor may need Quotes & orders, Delivery orders, Invoices and Purchasing. Select the tools you want, then Save details. More keeps links to the other tools.',
+  ],
+  [
+    'quote',
+    'How do I turn a quote into a sale?',
+    'In More → Quotations, create a quote with items. Open it and create a sales order. Open the sales order to create a delivery or invoice. Only the invoice posts the sale. When you receive money use Record payment on that invoice.',
+  ],
+  [
+    'inventory',
+    'How do I receive and count stock?',
+    'Open Stock and create an item with an opening quantity and location. In Stock movements, record a receipt or issue and link its source when available. Count the physical quantity before adjusting it. An invoice alone does not move inventory.',
+  ],
+  [
+    'buy',
+    'How do I record a purchase?',
+    'Start in More → Purchase requests or Purchase orders. Convert the order to a goods receipt, then to a bill. Link a copy in Bills inbox & attachments. Pay that bill using Record payment. Stock movements are separate.',
+  ],
+  [
+    'matching',
+    'How do I reconcile a bank statement?',
+    'Open Bank. Use a comma-separated statement with date and amount columns and dates in YYYY-MM-DD format. Check opening and closing balances, then match each movement to a single cash entry. Review unmatched items before closing a period.',
+  ],
+  [
+    'month',
+    'How do I review a month?',
+    'Open Accountant and review the checks. Compare totals with Reports, save an Auditor pack and back up before using Month end & lock. The lock applies through the selected date. Reopening requires a reason.',
+  ],
+  [
+    'connect',
+    'How do I connect an AI assistant?',
+    'Select ChatGPT above to continue in your browser with an eligible plan. Claude accepts a workspace Developer API key with separate billing. You can also copy the question and paste it on the provider’s website. Always review the text before sharing anything.',
+  ],
 ];
 
 function lessons(state) {
@@ -123,6 +157,9 @@ const instructions = [
   'If provided, the summary covers one business across all dates. It contains totals and counts only. Do not infer names, individual entries, dates, causes, trends or overdue status. If the requested information is missing, say so and point to the relevant report.',
   'Explain app behavior and general concepts only. For tax, legal or professional accounting judgments, recommend consulting a qualified local professional.',
   'Settings lets the user enable Cashier, Invoices and Delivery orders, then choose Save details. Use Tutorials for practice. Each business has separate local books in one currency.',
+  'Today shows tasks and cash. More lists all tools. Search finds records and tools for the current business. Settings has business activity and presets. More opens Quotations, Sales orders, Delivery orders, Invoices, recurring documents, Contacts, Stock and purchasing. Confirm source documents before converting. Never advise creating a second sale after conversion.',
+  'Stock tracks whole units. Manually record physical movements and check any reversed linked documents. Physical stock does not post amounts or cost of sales. Bank matches a CSV statement against the combined cash account. Monthly journals and repeating bills or invoices need manual review.',
+  'Accountant includes Checks, Month end and lock, Journal entries, Audit trail and Auditor pack. A period lock blocks backdated postings. Email drafts must be sent manually. The e-Invoice readiness checklist does not submit anything.',
   'Reports includes Profit & loss, Balance sheet, Trial balance, Journal and Outstanding. Use the date controls and Apply, then Export CSV or Save PDF. Invoices count as income and bills count as expenses when posted. Payments change cash and the outstanding balance without counting income or expense again.',
   'For a purchase paid immediately, choose Add transaction → Expense. For an amount owed, choose Bills → New bill, then Record payment on the bill when paid.',
   ...guides.map(([, , answer]) => answer),

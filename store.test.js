@@ -285,7 +285,7 @@ test('corrupt or unsupported backups, unsafe IDs and invalid linked amounts leav
     'null',
     '{}',
     JSON.stringify(body),
-    JSON.stringify({ ...body, schema: 3 }),
+    JSON.stringify({ ...body, schema: 4 }),
     JSON.stringify({ ...body, format: 'other' }),
   ])
     assert.throws(() => readBackup(bytes));

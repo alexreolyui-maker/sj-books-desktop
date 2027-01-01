@@ -228,6 +228,23 @@ function exportCsv(book, kind, from = '', to = '') {
   // Keep the same CSV identity across multiple export/import cycles, including
   // references to an imported document on payments and reversals.
   const publicId = (entry) => entry.sourceId || entry.id;
+  if (
+    [
+      'quotes',
+      'salesorders',
+      'purchaseorders',
+      'goods',
+      'recurring',
+      'recurringbills',
+      'purchaserequests',
+    ].includes(kind)
+  ) {
+    const { columns: cols, rows } = require('./documents').csvRows(book, kind);
+    return encode(
+      cols,
+      rows.map((row) => row.map(cell)),
+    );
+  }
   switch (kind) {
     case 'transactions': {
       const ids = new Map(entries.map((entry) => [entry.id, publicId(entry)]));
@@ -307,10 +324,12 @@ function exportCsv(book, kind, from = '', to = '') {
         [
           ['Cash & bank', data.cash],
           ['Accounts receivable', data.receivable],
-          ['Total assets', data.cash + data.receivable],
+          ...data.assets,
+          ['Total assets', data.totalAssets],
+          ...data.debts,
           ['Accounts payable', data.payable],
           ['Equity including earnings', data.equity],
-          ['Total liabilities and equity', data.payable + data.equity],
+          ['Total liabilities and equity', data.totalDebts + data.equity],
         ].map(([account, value]) => [account, decimal(value), money, cell(to)]),
       );
     case 'profit':

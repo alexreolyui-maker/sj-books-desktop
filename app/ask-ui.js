@@ -72,6 +72,13 @@ const helpDesk = (() => {
       csv: 'data',
       backup: 'data',
       corrections: 'entries',
+      setup: 'settings',
+      quote: 'quotes',
+      inventory: 'stock',
+      buy: 'purchaseorders',
+      matching: 'bank',
+      month: 'accountant',
+      connect: 'assistant',
     };
     const target = targets[item.id];
     return `<section class="guideGrid card">
@@ -80,7 +87,7 @@ const helpDesk = (() => {
       <div class="guideAnswer">
         <span class="aiCaption">${icon('cloud-off', 16)} Available offline</span>
         <h2>${esc(item.title)}</h2><div class="localText">${esc(item.answer)}</div>
-        ${btn('nav:' + target, 'Open ' + esc(nav.find((n) => n[0] === target)?.[1]), 'arrow-right', 'primary')}
+        ${item.id === 'connect' ? button('provider', 'ChatGPT', 'primary', 'chatgpt') + ' ' + button('provider', 'Claude', '', 'claude') : btn('nav:' + target, 'Open ' + esc(nav.find((n) => n[0] === target)?.[1]), 'arrow-right', 'primary')}
       </div>
     </section>
     <p class="assistFoot">These answers come from SJ Books on this device. For a custom question, choose ChatGPT or Claude. Nothing is sent to an AI service here.</p>`;
@@ -139,7 +146,7 @@ const helpDesk = (() => {
     return `<section class="card assistCard composer">
       <h3>Ask about a task</h3>
       <p>Try a sample question or enter your own. Each question stands alone.</p>
-      <div class="examples">${['Explain my cash and profit', 'How do I invoice a delivery?', 'Draft a polite payment reminder'].map((t, i) => button('example', t, '', String(i))).join('')}</div>
+      <div class="examples">${['Explain my cash and profit', 'How do I invoice a delivery?', 'Draft a polite payment reminder', 'Help set up my business'].map((t, i) => button('example', t, '', String(i))).join('')}</div>
       <label>Your question<textarea maxlength="3000" rows="3" id="aiQuestion" placeholder="How do I record a partial payment?" spellcheck="false">${esc(s.question)}</textarea></label>
       <label class="check"><input id="aiTotals" type="checkbox" ${s.include ? 'checked' : ''} ${!s.guide.summary ? 'disabled' : ''}>Include totals from this business for this question</label>
       <pre id="shareSummary" ${s.include ? '' : 'hidden'}>${esc(s.guide.summary)}</pre>
@@ -250,6 +257,9 @@ const helpDesk = (() => {
         'Explain the difference between cash and profit. What should I check in Reports?',
         'How do I invoice a delivery order without recording the sale twice?',
         'Draft a short, friendly reminder for an overdue invoice. Use placeholders for names, dates and amounts.',
+        'Walk me through the first week in SJ Books for a ' +
+          businessNatures.list.find((r) => r[0] === book.businessType)[1].toLowerCase() +
+          '. Which tools should I enable? Use fictional examples.',
       ][Number(id)];
       $('#aiQuestion').value = s.question;
       $('#aiQuestion').focus();

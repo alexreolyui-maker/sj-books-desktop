@@ -1,0 +1,797 @@
+:root {
+  --bg: #f4f6fb;
+  --ink: #111a2b;
+  --line: #e3e6ec;
+  --muted: #5c6678;
+  --violet: #5a44c8;
+  --light: #f0edff;
+  color: var(--ink);
+}
+.layout {
+  grid-template-columns: clamp(208px, 17.2vw, 248px) minmax(0, 1fr);
+}
+.stage {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+}
+.stage main {
+  flex: 1;
+  min-height: 0;
+  min-width: 0;
+  scrollbar-width: thin;
+}
+.stage .container {
+  max-width: 1200px;
+  padding: 30px clamp(20px, 2.4vw, 32px) 50px;
+}
+aside {
+  background: #0b203a;
+  padding: 0 12px 14px;
+  color: white;
+  border: 0;
+  overflow: auto;
+  scrollbar-width: thin;
+  scrollbar-color: #30445f transparent;
+}
+aside .brand {
+  height: 66px;
+  flex-shrink: 0;
+  padding: 0 16px;
+  margin: 0 -12px;
+  color: white;
+  border-bottom: 1px solid #ffffff1f;
+  letter-spacing: -0.9px;
+  white-space: nowrap;
+  font-size: 20px;
+  gap: 8px;
+  font-weight: 760;
+}
+aside .brand img {
+  width: 30px;
+  height: 30px;
+}
+aside .brand span {
+  padding-left: 10px;
+  border-left: 1px solid #ffffff40;
+  color: #c2cfe3;
+  font-weight: 530;
+  font-size: 12px;
+  letter-spacing: 0;
+}
+nav h6 {
+  font-size: 10px;
+  letter-spacing: 1.3px;
+  color: #a9bad2;
+  padding: 20px 12px 9px;
+}
+nav button {
+  font-size: 13px;
+  font-weight: 550;
+  color: #d3deec;
+  border-radius: 8px;
+  gap: 12px;
+  padding: 9px 12px;
+  min-height: 39px;
+}
+nav button:hover {
+  background: #203854;
+  color: white;
+}
+nav button.active,
+nav button.active:hover {
+  background: #5d45c8;
+  color: white;
+  box-shadow: inset 3px 0 #bcabff;
+}
+aside .practice {
+  background: #173350;
+  color: #e1eaf7;
+  padding: 10px;
+}
+aside .practice b,
+aside .practice button,
+aside .asideEnd {
+  color: #c0cee5;
+}
+.mast {
+  height: 64px;
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 10px 23px;
+  background: white;
+  border-bottom: 1px solid var(--line);
+  position: relative;
+  z-index: 8;
+}
+.mast button {
+  white-space: nowrap;
+}
+.companySwitch {
+  max-width: 22%;
+  padding: 8px 12px;
+  font-size: 13px;
+  gap: 7px;
+}
+.companySwitch svg {
+  color: var(--muted);
+}
+.profileLink,
+.profileLink:hover {
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+  max-width: 160px;
+  padding: 2px 5px;
+  gap: 8px;
+}
+.profileLink .avatar {
+  border-radius: 50%;
+  width: 32px;
+  height: 32px;
+  font-size: 12px;
+  color: #27499a;
+  background: #e0e9fc;
+}
+.mast .practiceBadge {
+  background: #f2effd;
+  border: none;
+  color: var(--violet);
+  min-height: 28px;
+  padding: 4px 10px;
+  font-size: 12px;
+  border-radius: 14px;
+}
+.globalSearch {
+  flex: 1.8;
+  min-width: 140px;
+  max-width: 460px;
+  position: relative;
+}
+.globalSearch > svg {
+  position: absolute;
+  left: 12px;
+  top: 11px;
+  color: #848b9b;
+}
+#finder {
+  background: #f8f9fc;
+  padding: 8px 13px 8px 37px;
+  border-color: #d1d6df;
+  font-size: 13px;
+  height: 39px;
+  border-radius: 10px;
+  width: 100%;
+}
+#results {
+  position: absolute;
+  top: 44px;
+  left: 0;
+  background: white;
+  border: 1px solid var(--line);
+  width: max(100%, 330px);
+  max-height: 56vh;
+  overflow: auto;
+  z-index: 8;
+  border-radius: 12px;
+  box-shadow: 0 18px 34px #09183320;
+  padding: 6px;
+}
+#results .shelfLink {
+  overflow-wrap: anywhere;
+  text-align: left;
+  white-space: normal;
+}
+header {
+  gap: 10px;
+  margin-bottom: 22px;
+  flex-wrap: wrap;
+}
+header h1 {
+  font-size: 27px;
+  font-weight: 760;
+  letter-spacing: -1.2px;
+}
+header p {
+  font-size: 12.5px;
+  color: #515c70;
+}
+header .actions {
+  flex-wrap: wrap;
+}
+button {
+  border-radius: 9px;
+}
+.primary {
+  background: #5a44c8;
+  box-shadow: none;
+}
+.card {
+  border-radius: 14px;
+  box-shadow: none;
+}
+.subLinks {
+  display: flex;
+  gap: 5px;
+  flex-wrap: wrap;
+  margin-bottom: 16px;
+  padding: 4px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: white;
+}
+.subLinks button,
+.jobTabs button {
+  min-height: 32px;
+  box-shadow: none;
+  border: 0;
+  color: var(--muted);
+  font-weight: 570;
+  font-size: 12px;
+  background: transparent;
+  padding: 7px 11px;
+}
+.subLinks .chosen,
+.subLinks button:hover {
+  color: var(--violet);
+  background: var(--light);
+}
+.toolShelf {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+  gap: 16px;
+  align-items: start;
+}
+.toolShelf .card {
+  padding: 16px;
+}
+.toolShelf h3 {
+  font-size: 16px;
+  padding: 6px 10px 12px;
+  letter-spacing: -0.3px;
+}
+.shelfLink {
+  border: 0;
+  background: none;
+  box-shadow: none;
+  border-radius: 7px;
+  display: flex;
+  justify-content: flex-start;
+  gap: 11px;
+  width: 100%;
+  min-height: 38px;
+  white-space: normal;
+  text-align: left;
+  font-weight: 510;
+  padding: 9px 10px;
+  color: #38465d;
+}
+.shelfLink svg {
+  color: #7662ce;
+  flex-shrink: 0;
+}
+.shelfLink:hover {
+  background: #f4f1ff;
+  color: var(--violet);
+}
+.todayMetrics {
+  gap: 14px;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+.dayCard {
+  display: flex;
+  align-items: stretch;
+  flex-direction: column;
+  justify-content: flex-start;
+  gap: 7px;
+  min-height: 148px;
+  min-width: 0;
+  padding: 16px 17px;
+  text-align: left;
+  font-weight: 450;
+  font-size: 12px;
+  color: #545f71;
+  white-space: normal;
+}
+.dayCard:hover {
+  border-color: #c1b5fc;
+  background: #fefdff;
+}
+.cardName {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: nowrap;
+  font-size: 13px;
+  font-weight: 600;
+  margin-bottom: 6px;
+}
+.dayIcon {
+  width: 34px;
+  height: 34px;
+  flex-shrink: 0;
+  border-radius: 10px;
+  display: grid;
+  place-items: center;
+  font-size: 11px;
+  font-weight: 660;
+}
+.lilac {
+  background: #efebff;
+  color: #5b46c5;
+}
+.sky {
+  background: #dceaff;
+  color: #1e55bd;
+}
+.coral {
+  background: #ffe4e4;
+  color: #bc2a2d;
+}
+.gold {
+  background: #fff3c6;
+  color: #97590f;
+}
+.dayCard strong,
+.cashTrend strong {
+  font-size: clamp(18px, 1.9vw, 25px);
+  font-weight: 730;
+  line-height: 1.18;
+  letter-spacing: -0.9px;
+  color: #101829;
+  overflow-wrap: anywhere;
+}
+.dayCard b {
+  margin-top: auto;
+  font-weight: 650;
+}
+.todayCols {
+  display: grid;
+  grid-template-columns: minmax(0, 2.08fr) minmax(245px, 1fr);
+  gap: 18px;
+  align-items: start;
+}
+.todayCols > div {
+  min-width: 0;
+  display: grid;
+  gap: 20px;
+}
+.todayCols h3 {
+  font-size: 16px;
+  letter-spacing: -0.55px;
+  font-weight: 680;
+}
+.jobsHead,
+.quickLinks,
+.inset {
+  padding: 18px;
+}
+.jobsHead {
+  flex-wrap: wrap;
+}
+.quickLinks .actions,
+.officePanel .actions,
+.actions.flexible {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 13px;
+}
+.jobTabs {
+  display: flex;
+  gap: 2px;
+  padding: 3px;
+  background: var(--bg);
+  border-radius: 10px;
+}
+.jobTabs button {
+  font-size: 11px;
+  min-height: 28px;
+  padding: 6px 8px;
+}
+.jobTabs button.active {
+  background: white;
+  color: var(--violet);
+  box-shadow: 0 1px 3px #293d5512;
+}
+.jobList table {
+  min-width: 0;
+}
+.jobList th {
+  font-size: 11.5px;
+  background: #f4f6fa;
+  text-transform: none;
+  letter-spacing: 0;
+}
+.jobList td,
+.jobList th {
+  padding: 12px;
+  white-space: normal;
+}
+.jobList td {
+  font-size: 12.5px;
+  height: 71px;
+  overflow-wrap: anywhere;
+}
+.jobList td:first-child {
+  width: 50%;
+  max-width: 1px;
+  padding-left: 17px;
+}
+.jobList .num {
+  white-space: nowrap;
+}
+.jobList .jobAction {
+  min-height: 31px;
+  color: var(--violet);
+  font-size: 12px;
+  padding: 7px 12px;
+}
+.jobInfo {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.jobInfo small {
+  display: block;
+  margin-top: 4px;
+  color: var(--muted);
+  font-size: 12px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.jobInfo b {
+  font-weight: 620;
+}
+.moneyPanel .cashTrend {
+  background: linear-gradient(108deg, #3f2b9f, #8165ed);
+  width: 100%;
+  display: block;
+  border: none;
+  text-align: left;
+  border-radius: 0;
+  padding: 19px;
+  color: white;
+  font-size: 13px;
+}
+.cashTrend strong {
+  display: block;
+  color: white;
+  margin: 10px 0 13px;
+  font-size: clamp(20px, 2.1vw, 29px);
+  white-space: normal;
+}
+.cashTrend > svg {
+  width: 100%;
+  height: 82px;
+  display: block;
+}
+.cashTrend .spread:last-child {
+  font-size: 10px;
+  font-weight: 540;
+  margin-top: 4px;
+}
+.miniLine {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  color: var(--muted);
+  align-items: center;
+  margin: 0 18px;
+  font-size: 12.5px;
+  padding: 14px 0;
+}
+.miniLine + .miniLine,
+.doneCard .miniLine {
+  border-top: 1px solid var(--line);
+}
+.miniLine b {
+  color: var(--ink);
+  font-weight: 640;
+  text-align: right;
+  overflow-wrap: anywhere;
+}
+.miniLine .link {
+  font-size: 12px;
+  padding: 0;
+  gap: 4px;
+}
+.businessOptions .pair {
+  margin-bottom: 5px;
+}
+.businessOptions #natureHint {
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--violet);
+  margin: 4px 0 10px;
+}
+.businessOptions .toolOptions label {
+  padding: 10px;
+}
+.businessOptions .toolOptions small {
+  font-size: 11px;
+}
+.settings .businessOptions .pair {
+  display: block;
+}
+.officePanel {
+  padding: 22px;
+  margin-bottom: 16px;
+}
+.officePanel h3 + p {
+  margin-top: 7px;
+}
+.officePanel h3 + form,
+.officePanel h3 + .listBar {
+  margin-top: 16px;
+}
+.officePanel p {
+  line-height: 1.55;
+}
+.officePanel .scroll {
+  margin: 14px -16px -12px;
+}
+.officePanel table td {
+  overflow-wrap: anywhere;
+}
+.officePanel form > .pair {
+  margin-top: 10px;
+}
+.officePanel form .primary {
+  margin-top: 12px;
+}
+.officePanel + .info {
+  margin: 12px 0;
+}
+@media (max-width: 1160px) {
+  .mast {
+    gap: 8px;
+    padding-inline: 16px;
+  }
+  .profileLink .cut {
+    display: none;
+  }
+  .stage .container {
+    padding: 24px 20px 38px;
+  }
+  .dayCard {
+    padding: 13px;
+    min-height: 133px;
+  }
+  .todayMetrics {
+    gap: 10px;
+  }
+  .todayCols {
+    grid-template-columns: minmax(0, 2fr) minmax(224px, 1fr);
+    gap: 13px;
+  }
+  .jobList td,
+  .jobList th {
+    padding: 10px 7px;
+  }
+  .jobList td:first-child {
+    padding-left: 12px;
+  }
+  .jobInfo .dayIcon {
+    display: none;
+  }
+  .jobList .jobAction {
+    padding: 6px 8px;
+  }
+  .dayCard .cardName {
+    font-size: 12px;
+  }
+  .dayCard .dayIcon {
+    width: 27px;
+    height: 27px;
+  }
+  .jobList .pill {
+    font-size: 10px;
+  }
+  .jobTabs button {
+    padding-inline: 6px;
+  }
+  .todayCols h3 {
+    font-size: 15px;
+  }
+}
+@media (max-width: 1020px) {
+  .layout {
+    grid-template-columns: 181px minmax(0, 1fr);
+  }
+  aside {
+    padding-inline: 9px;
+  }
+  aside .brand {
+    font-size: 18px;
+    gap: 6px;
+    padding: 0 14px;
+  }
+  aside .brand span {
+    font-size: 11px;
+    padding-left: 6px;
+  }
+  aside .brand img {
+    width: 25px;
+    height: 25px;
+  }
+  nav button {
+    font-size: 12px;
+    min-height: 36px;
+    padding: 9px;
+    gap: 9px;
+  }
+  .cardName > svg {
+    display: none;
+  }
+  .jobList .jobsHead {
+    padding: 12px;
+  }
+  .jobList .jobAction {
+    font-size: 11px;
+  }
+  .dayCard strong {
+    font-size: 17px;
+  }
+  .subLinks button {
+    font-size: 11px;
+    padding-inline: 7px;
+  }
+}
+@media screen {
+  html.night {
+    background: #151825;
+    color-scheme: light;
+  }
+  .night .stage,
+  .night dialog,
+  .night #toast,
+  .night .welcome {
+    filter: invert(0.91) hue-rotate(180deg);
+  }
+  .night .stage {
+    background: var(--bg);
+  }
+  .night .stage .cashTrend,
+  .night .stage .primary,
+  .night .stage .dayIcon,
+  .night .stage img,
+  .night dialog img,
+  .night dialog .primary {
+    filter: invert(1) hue-rotate(180deg);
+  }
+}
+@media print {
+  .layout,
+  .mast,
+  aside,
+  #results {
+    display: none !important;
+  }
+}
+
+.layout aside {
+  overflow-x: hidden;
+}
+.layout aside .brand {
+  gap: 6px;
+  font-size: 19px;
+  padding: 0 11px;
+}
+.layout aside .brand span {
+  font-size: 11px;
+  padding-left: 7px;
+}
+@media (max-width: 1020px) {
+  .layout aside .brand {
+    font-size: 17px;
+  }
+  .layout aside .brand span {
+    font-size: 10px;
+  }
+}
+
+.connectBox {
+  margin: 14px 0;
+  border: 1px solid #dfdcf5;
+  padding: 14px 16px;
+  border-radius: 12px;
+  background: #f9f8ff;
+}
+.connectBox .flex {
+  color: #433589;
+  gap: 8px;
+}
+.connectBox .flex small {
+  margin-left: auto;
+  font-weight: 500;
+  color: #675c9c;
+}
+.providerPicks {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin: 10px 0;
+}
+.providerPicks label {
+  display: flex;
+  flex: 1;
+  margin: 0;
+  align-items: center;
+  gap: 8px;
+  padding: 9px;
+  border-radius: 8px;
+  background: #fff;
+  border: 1px solid var(--line);
+  font-size: 12px;
+  cursor: pointer;
+}
+.providerPicks input {
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  accent-color: var(--violet);
+}
+.providerPicks label:has(:checked) {
+  border-color: #a99bed;
+  background: #eeebff;
+  color: #46359a;
+}
+#connectHint {
+  margin: 0;
+  line-height: 1.5;
+}
+#profile input[type='checkbox'] {
+  accent-color: var(--violet);
+}
+#profile .toolOptions label {
+  cursor: pointer;
+}
+#profile .toolOptions b {
+  font-size: 12px;
+}
+#profile .toolOptions input {
+  flex: none;
+}
+#profile label {
+  overflow-wrap: anywhere;
+}
+#profile .pair label + label {
+  margin-top: 10px;
+}
+.officePanel label {
+  margin-block: 10px;
+}
+.officePanel .actions {
+  flex-wrap: wrap;
+}
+.officePanel td {
+  white-space: normal;
+}
+.officePanel small.multiline {
+  display: block;
+  margin-top: 4px;
+}
+
+.providerPicks label {
+  flex-direction: row;
+  justify-content: center;
+  align-items: center;
+}
+.providerPicks input[type='radio'] {
+  min-height: 16px;
+  height: 16px;
+  outline-offset: 2px;
+}
+#dialog:has(#create) {
+  width: min(830px, 95vw);
+}
+#create .toolOptions {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+#create .toolOptions label {
+  min-height: 90px;
+}

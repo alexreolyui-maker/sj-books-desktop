@@ -9,6 +9,13 @@ npm test
 npm run smoke
 npm run smoke:sales
 npm run smoke:assistant
+npm run smoke:documents
+npm run smoke:directory
+npm run smoke:finance
+npm run smoke:review
+npm run smoke:mail
+npm run smoke:mapping
+npm run smoke:workspace
 npm run mac
 npm run windows
 ```
@@ -19,7 +26,7 @@ The icon source is `brand/mark.svg`. Run `node brand/build.mjs` on macOS to rege
 
 ## Publishing a preview
 
-Versions 0.2.0 and 0.3.0 share the preview data folder. Version 0.3.0 builds **SJ Books Preview** with a separate program name, platform identifiers and data folder. Use a GitHub prerelease with the installers, checksum file, illustrated guide and sample CSV. Leave the latest stable release and its signed update assets unchanged. Never promote this preview as an in-place update for 0.1.0. New backup files use schema 2.
+Versions 0.2.0 and 0.3.0 share a database. Packaged 0.4.0 creates `workspace.sqlite` from `businesses.sqlite` once. It leaves the earlier file intact. Do not distribute this as a signed in-place update. Use a temporary user-data directory when developing. Version 0.4.0 builds **SJ Books Preview** with a separate program name, platform identifiers and data folder. Use a GitHub prerelease with the installers, checksum file, illustrated guide and sample CSV. Leave the latest stable release and its signed update assets unchanged. Never promote this preview as an in-place update for 0.1.0. New backups use schema 3 and can only be restored by this version or a compatible successor. Use a separate GitHub prerelease for this generation as well.
 
 ## Releasing a future compatible update
 

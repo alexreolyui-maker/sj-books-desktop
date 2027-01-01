@@ -303,7 +303,7 @@ test('new backups preserve profiles, sales, orders and practice status independe
   const converted = convert(db, ship(db, active, { date: today }), { date: today, due: today });
   const paid = ring(db, converted, { date: today });
   const bytes = makeBackup(paid.book);
-  assert.equal(JSON.parse(bytes).schema, 2);
+  assert.equal(JSON.parse(bytes).schema, 3);
   const saved = readBackup(bytes);
   assert.deepEqual(saved, paid.book);
   const restored = db.restore(saved);

@@ -3,7 +3,7 @@ const { DatabaseSync } = require('node:sqlite');
 const { randomUUID, createHash } = require('node:crypto');
 const ledger = require('./ledger');
 const csv = require('./csv');
-const { normalize, fromItems, pendingOrder, requireFeature } = require('./workflows');
+const { fromItems, pendingOrder, requireFeature } = require('./workflows');
 const day = (d = new Date()) =>
   [d.getFullYear(), String(d.getMonth() + 1).padStart(2, '0'), String(d.getDate()).padStart(2, '0')].join(
     '-',
@@ -13,7 +13,7 @@ const digest = (obj) => createHash('sha256').update(JSON.stringify(obj)).digest(
 function makeBackup(book) {
   // Older readers ignore additional fields and could silently drop delivery
   // orders and receipt details. Make them reject the new format instead.
-  const data = { format: 'SJ Books Desktop', schema: 2, saved: iso(), book: ledger.validate(book) };
+  const data = { format: 'SJ Books Desktop', schema: 3, saved: iso(), book: ledger.validate(book) };
   return JSON.stringify({ ...data, sha256: digest(data) });
 }
 function readBackup(str) {
@@ -23,8 +23,8 @@ function readBackup(str) {
   } catch {
     throw Error('This file is not a valid SJ Books backup.');
   }
-  if (data?.format !== 'SJ Books Desktop' || ![1, 2].includes(data.schema))
-    throw Error('Choose a version 1 or 2 SJ Books Desktop backup.');
+  if (data?.format !== 'SJ Books Desktop' || ![1, 2, 3].includes(data.schema))
+    throw Error('Choose a version 1, 2 or 3 SJ Books Desktop backup.');
   const { sha256, ...body } = data;
   if (sha256 !== digest(body)) throw Error('Backup check failed. Please use an intact copy.');
   if (!data.book || !Array.isArray(data.book.entries)) throw Error('Invalid backup contents.');
@@ -43,9 +43,13 @@ function readBackup(str) {
     sales,
     demo,
   } = data.book;
-  if (data.schema === 2 && [businessType, features, orders, sales, demo].includes(undefined))
+  const additions = ['directory', 'documents', 'finance', 'controls', 'catalog', 'mail'];
+  if (data.schema === 3 && additions.some((k) => !Object.hasOwn(data.book, k)))
+    throw Error('Missing workspace data in this backup.');
+  if (data.schema >= 2 && [businessType, features, orders, sales, demo].includes(undefined))
     throw Error('This backup is missing business information.');
   return ledger.validate({
+    ...(data.schema === 3 ? Object.fromEntries(additions.map((k) => [k, data.book[k]])) : {}),
     id,
     name,
     currency,
@@ -72,6 +76,7 @@ function newBook(p) {
     email,
     businessType,
     features,
+    controls: { settings: p.tools },
     created: iso(),
     entries: [],
   });
@@ -163,8 +168,7 @@ class Store {
     // flag and add defaults on read without changing the stored revision.
     const book = JSON.parse(row.payload);
     if (book?.id !== row.id || !Array.isArray(book.entries)) throw Error('Invalid stored book.');
-    Object.assign(book, normalize({ ...book, demo: !!row.demo }));
-    return { ...row, book };
+    return { ...row, book: ledger.validate({ ...book, demo: !!row.demo }) };
   }
   current(data) {
     const r = this.active();
@@ -246,10 +250,25 @@ class Store {
       throw e;
     }
   }
-  save(row, b) {
+  save(row, b, event = 'Saved changes', detail = '') {
     if (b.id !== row.id || b.demo !== !!row.demo) throw Error('Cannot change book identity.');
-    const book = ledger.validate(b),
-      payload = JSON.stringify(book);
+    const before = ledger.validate({ ...JSON.parse(row.payload), demo: !!row.demo });
+    const book = ledger.validate(b);
+    require('./controls').inspectChanges(before, book);
+    const added = book.entries.slice(before.entries.length);
+    const source = added[0] || book.documents[before.documents.length] || book.orders[before.orders.length];
+    if (added.length && event === 'Saved changes')
+      event = added.length > 1 ? 'Posted ' + added.length + ' entries' : 'Posted ' + source.type;
+    const summary = [detail, source?.reference, source?.date, source?.description]
+      .filter(Boolean)
+      .join(' · ')
+      .slice(0, 950);
+    book.controls.audit = [
+      ...before.controls.audit,
+      { at: iso(), event, detail: summary, ref: source?.id || '' },
+    ];
+    book.controls = require('./controls').normalize(book);
+    const payload = JSON.stringify(book);
     if (Buffer.byteLength(payload) > 48 * 1024 * 1024)
       throw Error('This book exceeds the 48 MiB limit for this edition.');
     if (
@@ -274,16 +293,50 @@ class Store {
     for (const key of ['name', 'address', 'registration', 'email', 'businessType', 'features']) {
       if (Object.hasOwn(data.profile, key)) book[key] = data.profile[key];
     }
-    return this.save(row, book);
+    if (data.profile.tools) {
+      const opts = book.controls.settings;
+      for (const key of ['quotes', 'stock', 'purchases', 'repeat', 'nature'])
+        if (Object.hasOwn(data.profile.tools, key)) opts[key] = data.profile.tools[key];
+    }
+    return this.save(row, book, 'Business settings', book.businessType);
+  }
+  change(data) {
+    const row = this.current(data);
+    if (!['documents', 'finance', 'directory', 'controls', 'catalog', 'mail'].includes(data.module))
+      throw Error('Unknown workspace.');
+    const p = data.payload;
+    if (!p || typeof p.action !== 'string' || !/^[A-Za-z0-9_-]{1,50}$/.test(p.action))
+      throw Error('Select a valid action.');
+    const changed = require('./' + data.module).apply(row.book, p);
+    const description =
+      p.action === 'lock'
+        ? (p.date ? 'Through ' + p.date : 'Reopened') + ' · ' + p.reason
+        : [p.kind, p.label, p.name, p.reference].filter((t) => typeof t === 'string').join(' · ');
+    return this.save(row, changed, data.module + ' · ' + p.action, description);
+  }
+  attach(data, file) {
+    const row = this.current(data);
+    row.book.controls.files.push({ id: randomUUID(), entryId: data.entryId || '', date: day(), ...file });
+    return this.save(row, row.book, 'Attachment added', file.name);
   }
   post(data) {
     const row = this.current(data);
     const e = { ...data.entry, id: randomUUID() };
     e.type = ledger.fields.text(e.type, 'Type', 20, true);
+    if (e.type === 'contraIn' || e.type === 'contraOut') throw Error('Use Contra to offset two documents.');
     if (e.type === 'invoice') requireFeature(row.book, 'invoices');
     if (e.type === 'reversal') {
       if (!e.description?.trim()) throw Error('Enter a reason for the reversal.');
       delete e.amount;
+      const original = row.book.entries.find((r) => r.id === e.against);
+      if (original?.offset) {
+        const peer = row.book.entries.find((r) => r.offset === original.offset && r.id !== original.id);
+        return this.save(
+          row,
+          ledger.appendMany(row.book, [e, { ...e, id: randomUUID(), against: peer.id }]),
+          'Reversed contra',
+        );
+      }
     } else if (e.items?.length) {
       Object.assign(e, fromItems(e.items));
     } else e.amount = ledger.parseMoney(e.amount);
@@ -304,12 +357,17 @@ class Store {
       invoiceId: '',
       cancelled: false,
     });
-    return this.save(row, row.book);
+    return this.save(row, row.book, 'Delivery created');
   }
   cancelDelivery(data) {
     const row = this.current(data);
     pendingOrder(row.book, data.orderId).cancelled = true;
-    return this.save(row, row.book);
+    return this.save(
+      row,
+      row.book,
+      'Delivery cancelled',
+      row.book.orders.find((r) => r.id === data.orderId).reference,
+    );
   }
   convertDelivery(data) {
     const row = this.current(data);
@@ -372,7 +430,12 @@ class Store {
       p = this.pending;
     if (!p || data.token !== p.token || p.id !== row.id || p.rev !== row.rev || !p.entries.length)
       throw Error('Preview a valid CSV again before importing.');
-    return this.save(row, ledger.appendMany(row.book, p.entries));
+    return this.save(
+      row,
+      ledger.appendMany(row.book, p.entries),
+      'CSV import',
+      p.entries.length + ' entries',
+    );
   }
   backed(row) {
     this.db

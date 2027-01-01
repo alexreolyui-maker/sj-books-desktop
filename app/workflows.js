@@ -2,7 +2,19 @@
 
 // These records supplement the ledger. Orders never post by themselves.
 // A sale or a converted delivery refers to exactly one existing ledger entry.
-const businessTypes = new Set(['retail', 'services', 'delivery', 'mixed', 'other']);
+const businessTypes = new Set([
+  'retail',
+  'services',
+  'delivery',
+  'mixed',
+  'food',
+  'trade',
+  'online',
+  'contractor',
+  'manufacturing',
+  'rental',
+  'other',
+]);
 const defaults = { cashier: false, invoices: true, deliveries: false };
 
 function check(condition, message) {

@@ -90,7 +90,7 @@ const test = async () => {
     await submit();
     await p.locator('dialog').waitFor({ state: 'hidden' });
     await click('choose');
-    await click('add:expense');
+    await p.locator('dialog[open] [data-do="add:expense"]').click();
     await fill('party', 'Test shop');
     await fill('amount', '10.55');
     await submit();

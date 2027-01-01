@@ -27,14 +27,24 @@ Run commands from the project root. Desktop walkthroughs need a graphical sessio
 | `npm test` | Automated tests for financial rules, storage, CSV transfers, sales workflows, update checks and assistant modules present in the checkout |
 | `npm run smoke` | Practice invoice, PDF, partial payment, CSV import, backup, restore and reopening |
 | `npm run smoke:sales` | Business presets, cashier change, delivery slips, invoice conversion, cancellation and recovery |
-| `npm run smoke:assistant` | Read-only assistant walkthrough in the 0.3.0 preview |
+| `npm run smoke:assistant` | Read-only assistant walkthrough in the 0.4.0 preview |
 
 The [0.2.0 preview](docs/PREVIEW.md) predates the assistant. Its checkout does not include the assistant command. For a small change, run a focused test such as `node --test ledger.test.js` while developing, then run the broader checks before submitting. Say whether you tried the source app or a packaged installer. Record any platforms you could not test.
+
+The [build guide](docs/BUILD.md) lists the other walkthroughs. In particular, run `npm run smoke:workspace` for business type, setup, locks and navigation changes.
 
 ## Where things live
 
 | Module | Responsibility |
 | --- | --- |
+| `app/nature.js`, `app/workspace.js` | Business presets, Today, search and navigation |
+| `app/documents.js` | Sales and purchasing documents, conversions and schedules |
+| `app/directory.js` | Contacts, statements, physical stock and movement links |
+| `app/finance.js`, `app/review-ui.js` | Bank reconciliation, ageing, budgets, accountant checks and PDF pack |
+| `app/controls.js` | Locks, notes, attachments and document defaults |
+| `app/catalog.js`, `app/mail.js` | Company registers, document tags and email drafts |
+| `app/upgrade.js`, `app/backup-folder.js` | Migration and folder backup copies |
+| `app/mapping.js` | Mapping accounting exports to the transaction CSV format |
 | `app/ledger.js` | Money, dates, double-entry posting, reversals and reports |
 | `app/workflows.js` | Configurable sales tools, delivery links, cash receipts and item validation |
 | `app/store.js` | SQLite storage, revision checks, practice books, backups and restores |

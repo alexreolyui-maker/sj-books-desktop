@@ -46,7 +46,8 @@ const number = (n, commas = true) => {
 const money = (n) => `<span class="money"><small>${esc(book.currency)}</small> ${number(n)}</span>`;
 const mark = `<div class="brand"><img src="mark.svg" alt="">SJ Books</div>`;
 const nav = [
-  ['home', 'Overview', 'layout-dashboard'],
+  ...workspace.routes,
+  ['home', 'Today', 'house'],
   ['cashier', 'Cashier', 'shopping-cart'],
   ['orders', 'Delivery orders', 'truck'],
   ['entries', 'Transactions', 'arrow-left-right'],
@@ -59,6 +60,13 @@ const nav = [
   ['settings', 'Settings', 'settings'],
 ];
 const nouns = {
+  credit: 'Credit note',
+  debit: 'Debit note',
+  contraIn: 'Customer offset',
+  contraOut: 'Supplier offset',
+  refundIn: 'Supplier refund',
+  refundOut: 'Customer refund',
+  journal: 'Journal entry',
   income: 'Income',
   expense: 'Expense',
   opening: 'Opening balance',
@@ -69,6 +77,13 @@ const nouns = {
   reversal: 'Reversal',
 };
 const syms = {
+  credit: 'file-minus',
+  debit: 'file-minus',
+  contraIn: 'scale',
+  contraOut: 'scale',
+  refundIn: 'arrow-down-left',
+  refundOut: 'arrow-up-right',
+  journal: 'book-open',
   income: 'arrow-down-left',
   expense: 'arrow-up-right',
   opening: 'landmark',
@@ -155,14 +170,15 @@ function modal(title, html, form = '', footer = '', wide = false) {
   dialog.scrollTop = 0;
   $('dialog [autofocus]')?.focus();
 }
-function go(key) {
+function go(key, assistantTab) {
   helpDesk.destroy();
   close();
+  workspace.reset();
   view = key;
   query = '';
   filter = '';
   limit = 60;
-  render();
+  render(assistantTab);
 }
 function start(s) {
   set(s);
@@ -194,7 +210,19 @@ function setup() {
     'Set up a business',
     `<p class="hint">Create separate books for one business. Use fictional data for this preview.</p>
     <div class="pair">${field('Business name', 'name', '', 'required autofocus maxlength="200" placeholder="Example Studio"')}
-    <label>Base currency ${select('currency', currencies, 'MYR')}</label></div>${businessOptions()}<p class="fine">Each business has one currency. You can’t change it later.</p>
+    <label>Base currency ${select('currency', currencies, 'MYR')}</label></div>${businessOptions()}
+    <section class="connectBox"><div class="flex">${icon('sparkles', 18)}<b>Would you like help getting started?</b><small>Optional</small></div>
+    <div class="providerPicks">${[
+      ['local', 'Offline guide'],
+      ['chatgpt', 'ChatGPT'],
+      ['claude', 'Claude'],
+    ]
+      .map(
+        ([key, name]) =>
+          `<label><input type="radio" name="startHelp" value="${key}" ${key === 'local' ? 'checked' : ''}>${name}</label>`,
+      )
+      .join('')}</div>
+    <p id="connectHint" class="fine">No account needed. Open Assistant anytime for help. Your business uses one base currency.</p></section>
     <div class="pair">${field('Opening cash & bank', 'start', '', 'inputmode="decimal" placeholder="0.00"')}${field('Opening date', 'date', today().slice(0, 4) + '-01-01', 'required', 'date')}</div>
     <p class="fine">Leave blank to start at zero. Use a date on or before your first transaction.</p>
     ${info('Preview · This computer account can access all local books. Keep a backup.', 'hard-drive')}`,
@@ -212,35 +240,48 @@ function switcher() {
     btn('restore', 'Restore', 'archive-restore') + primary('create', 'Add business', 'plus'),
   );
 }
-function render() {
+function render(assistantTab) {
   if (!book) {
     welcome();
     updateBanner();
     return;
   }
   const item = nav.find((n) => n[0] === view);
-  root.innerHTML = `<div class="layout"><aside>${mark}
-  <button class="business" data-do="switcher"><span class="avatar">${esc(book.name[0])}</span><span class="cut">${esc(book.name)}</span>${icon('chevrons-up-down', 15)}</button>
-  <nav>${visibleNav()
-    .map(
-      ([key, t, i], j) =>
-        (j === 0 ? '<h6>Workspace</h6>' : key === 'data' ? '<h6>Tools</h6>' : '') +
-        btn('nav:' + key, t, i, view === key ? 'active' : ''),
-    )
-    .join('')}</nav>
-  <div class="spacer"></div>${state.demo ? `<div class="practice"><b>${icon('graduation-cap')} Practice mode</b><p>Sample books for learning.</p>${btn('leave', 'Use my own books', 'arrow-right', 'link')}</div>` : ''}
-  <div class="asideEnd">${icon('hard-drive', 15)} Preview <span>v${esc(version)}</span></div></aside>
-  <main><div class="container">
-  <header><div><h1>${item[1]}</h1><p>${headNote()}</p></div><div class="actions">${headAction()}</div></header>
-  <div id="update"></div><div id="content">${{ assistant: helpDesk.template, home: overview, cashier: salesList, orders: salesList, entries: listing, invoice: listing, bill: listing, reports: reports, data: dataTools, learn: tutorial, settings: settings }[view]()}</div>
-  </div></main></div>`;
-  if (view === 'assistant') helpDesk.mount();
+  root.innerHTML = workspace.shell(
+    item,
+    headNote(),
+    headAction(),
+    (
+      {
+        assistant: helpDesk.template,
+        home: workspace.todayPage,
+        numbers: overview,
+        cashier: salesList,
+        orders: salesList,
+        entries: listing,
+        invoice: listing,
+        bill: listing,
+        reports: reports,
+        data: dataTools,
+        learn: tutorial,
+        settings: settings,
+      }[view] || (() => workspace.body(view))
+    )(),
+  );
+  if (view === 'assistant') helpDesk.mount(assistantTab);
+  if (view === 'data') refreshFolders();
   if (['entries', 'invoice', 'bill'].includes(view)) fillRows();
   updateBanner();
 }
 function headNote() {
   return {
-    home: when(today()) + ' · All transactions · ' + esc(book.currency),
+    home: new Date().toLocaleDateString('en-GB', {
+      weekday: 'long',
+      day: 'numeric',
+      month: 'long',
+      year: 'numeric',
+    }),
+    numbers: 'All transactions · ' + esc(book.currency),
     cashier: 'Cash sales and itemized receipts · ' + esc(book.currency),
     orders: 'Delivery slips and linked invoices',
     entries: 'All posted entries, including corrections',
@@ -253,21 +294,22 @@ function headNote() {
     settings: 'Business details and desktop preferences',
   }[view];
 }
+async function saveModule(module, payload) {
+  set(await call('workspace', { module, payload }));
+  close();
+  render();
+}
 function headAction() {
+  if (view === 'home') return workspace.homeAction();
+  if (workspace.routes.some((n) => n[0] === view)) return workspace.headAction(view);
   if (view === 'assistant') return btn('nav:learn', 'Tutorials', 'book-open');
+  if ((view === 'orders' && !book.features.deliveries) || (view === 'cashier' && !book.features.cashier))
+    return btn('nav:settings', 'Enable in Settings', 'settings');
   if (view === 'orders') return primary('newOrder', 'New delivery order', 'plus');
   if (view === 'cashier') return primary('cashSale', 'New cash sale', 'plus');
-  if (view === 'home' || view === 'entries')
+  if (view === 'entries')
     return (
-      (view === 'home'
-        ? book.features.cashier
-          ? btn('cashSale', 'Cash sale', 'shopping-cart')
-          : book.features.invoices
-            ? btn('add:invoice', 'New invoice', 'file-text')
-            : book.features.deliveries
-              ? btn('newOrder', 'Delivery order', 'truck')
-              : ''
-        : btn('export:transactions', 'Export all', 'download')) + primary('choose', 'Add transaction', 'plus')
+      btn('export:transactions', 'Export all', 'download') + primary('choose', 'Add transaction', 'plus')
     );
   if (view === 'invoice' && !book.features.invoices)
     return btn('nav:settings', 'Enable invoices', 'settings');
@@ -433,7 +475,7 @@ function choose() {
   );
 }
 function itemRow(item = {}) {
-  return `<div class="itemRow"><input aria-label="Item description" name="line" required placeholder="Product or service" maxlength="2000" value="${esc(item.description)}"><input aria-label="Quantity" required type="number" name="qty" min="1" step="1" value="${esc(item.qty ?? 1)}"><input aria-label="Unit price" name="price" required inputmode="decimal" placeholder="0.00" value="${item.price != null ? number(item.price, false) : ''}">${btn('removeLine', '', 'trash-2', 'iconbtn', 'aria-label="Remove line"')}</div>`;
+  return `<div class="itemRow"><input aria-label="Item description" name="line" list="stockNames" required placeholder="Product or service" maxlength="2000" value="${esc(item.description)}"><input aria-label="Quantity" required type="number" name="qty" min="1" step="1" value="${esc(item.qty ?? 1)}"><input aria-label="Unit price" name="price" required inputmode="decimal" placeholder="0.00" value="${item.price != null ? number(item.price, false) : ''}">${btn('removeLine', '', 'trash-2', 'iconbtn', 'aria-label="Remove line"')}</div>`;
 }
 function changeTotal() {
   if (!$('#lineTotal')) return;
@@ -469,8 +511,9 @@ function edit(type, target = null, practice = false) {
     i = entries.length;
   if (doc)
     do {
-      ref = (sale ? 'INV-' : 'BILL-') + String(++i).padStart(4, '0');
-    } while (refs.has(ref));
+      ref =
+        (sale ? book.controls.settings.invoice : book.controls.settings.bill) + String(++i).padStart(4, '0');
+    } while (refs.has(ref.toUpperCase()));
   const suggestions = (id, values) =>
     `<datalist id="${id}">${[...new Set(values)]
       .filter(Boolean)
@@ -490,14 +533,11 @@ function edit(type, target = null, practice = false) {
     !linked && !opening
       ? `<div class="pair">${field(sale ? 'Customer' : 'Supplier', 'party', practice ? 'Willow Books' : '', `list="parties" maxlength="200" autofocus ${doc ? 'required' : 'placeholder="Optional"'}`)}
   ${field(doc ? (sale ? 'Invoice number' : 'Bill reference') : 'Reference', 'reference', ref, doc ? 'required maxlength="120"' : 'placeholder="Optional" maxlength="120"')}</div>
-  ${suggestions(
-    'parties',
-    book.entries.map((e) => e.party),
-  )}`
+  ${suggestions('parties', directoryUI.parties())}`
       : ''
   }
   <div class="pair">${field(doc ? (sale ? 'Invoice date' : 'Bill date') : 'Date', 'date', start, `required ${undoOpening ? 'readonly' : linked ? 'min="' + target.date + '"' : ''}`, 'date')}
-  ${doc ? field('Due date', 'due', today(30), '', 'date') : rev ? '' : field('Amount (' + book.currency + ')', 'amount', paid ? number(R.open[target.id], false) : '', 'required inputmode="decimal" placeholder="0.00" maxlength="32"')}</div>
+  ${doc ? field('Due date', 'due', today(book.controls.settings.terms), '', 'date') : rev ? '' : field('Amount (' + book.currency + ')', 'amount', paid ? number(R.open[target.id], false) : '', 'required inputmode="decimal" placeholder="0.00" maxlength="32"')}</div>
   ${
     doc
       ? `<div class="itemHead"><span>Item</span><span>Qty</span><span>Unit price</span><span></span></div><div id="items">${itemRow(practice ? { description: 'Cover design', qty: 1, price: 35000 } : {})}</div>
@@ -505,7 +545,7 @@ function edit(type, target = null, practice = false) {
       : ''
   }
   ${!linked && !opening ? field('Category', 'category', sale ? 'Sales' : 'General expenses', 'list="categories" maxlength="120"') + suggestions('categories', entries.map((e) => e.category).concat(sale ? ['Sales', 'Services', 'Other income'] : ['Supplies', 'Rent', 'Travel', 'Marketing', 'Utilities', 'General expenses'])) : ''}
-  ${field(rev ? 'Reason for reversal' : 'Notes', 'description', opening ? 'Opening balance' : '', rev ? 'required autofocus maxlength="2000"' : 'placeholder="Optional" maxlength="2000"')}
+  ${field(rev ? (target.offset ? 'Reason for reversing both sides of this contra' : 'Reason for reversal') : 'Notes', 'description', opening ? 'Opening balance' : '', rev ? 'required autofocus maxlength="2000"' : 'placeholder="Optional" maxlength="2000"')}
   ${rev ? info(undoOpening ? 'This reverses the opening on its original date. Then use Add transaction → Opening balance to enter a replacement.' : 'This adds an opposite entry. Both records remain in your history.', 'rotate-ccw') : `<p class="fine">Posts immediately to ${esc(book.name)}. To correct it, reverse the entry.</p>`}`,
     'entry',
     btn('close', 'Cancel') +
@@ -533,12 +573,16 @@ function detail(e) {
   <div class="spread address"><div>${e.party ? `<small>${e.type === 'invoice' ? 'Bill to' : e.type === 'bill' ? 'Supplier' : 'Contact'}</small><h3>${esc(e.party)}</h3>` : ''}</div>${e.due ? `<div class="right"><small>Due date</small><b>${when(e.due)}</b></div>` : ''}</div>
   <table><thead><tr><th>Description</th><th class="num">Qty</th><th class="num">Price</th><th class="num">Total</th></tr></thead>
   <tbody>${lines.map((l) => `<tr><td>${esc(l.description || nouns[e.type])}</td><td class="num">${l.qty}</td><td class="num">${number(l.price)}</td><td class="num">${number(l.price * l.qty)}</td></tr>`).join('')}</tbody></table>
-  <div class="docTotal"><div class="spread">Total ${money(e.amount)}</div>${sale ? `<div class="spread">Cash received ${money(sale.tendered)}</div><div class="spread strong">Change ${money(sale.tendered - e.amount)}</div>` : ''}${doc && !rev ? `<div class="spread">Paid ${money(e.amount - R.open[e.id])}</div><div class="spread strong">Balance due ${money(R.open[e.id])}</div>` : ''}</div>
-  ${delivery ? `<p>Delivery order · ${esc(delivery.reference)}</p>` : ''}${e.items.length && e.description ? `<p>${esc(e.description)}</p>` : ''}${link ? `<p>Linked to ${esc(link.reference || nouns[link.type])} · ${when(link.date)}</p>` : ''}</article>`;
+  <div class="docTotal"><div class="spread">Total ${money(e.amount)}</div>${sale ? `<div class="spread">Cash received ${money(sale.tendered)}</div><div class="spread strong">Change ${money(sale.tendered - e.amount)}</div>` : ''}${doc && !rev ? `<div class="spread">Settled ${money(e.amount - R.open[e.id])}</div><div class="spread strong">Balance due ${money(R.open[e.id])}</div>` : ''}</div>
+  ${delivery ? `<p>Delivery order · ${esc(delivery.reference)}</p>` : ''}${e.items.length && e.description ? `<p>${esc(e.description)}</p>` : ''}${link ? `<p>Linked to ${esc(link.reference || nouns[link.type])} · ${when(link.date)}</p>` : ''}${e.type === 'journal' ? `<p>Debit ${esc(e.dr)} · Credit ${esc(e.cr)}</p>` : ''}<p class="multiline">${esc(book.controls.settings.footer)}</p></article>`;
   const rel = [...(link ? [link] : []), ...related];
   modal(
     sale ? 'Cash receipt' : title + ' details',
     h +
+      documentsUI.related(e.id) +
+      officeUI.related(e) +
+      catalogUI.related(e) +
+      mailUI.related(e) +
       (rel.length
         ? `<h4>Related entries</h4>${rel.map((r) => btn('detail:' + r.id, esc(r.reference || nouns[r.type]) + ' · ' + when(r.date) + ' · ' + number(r.amount), 'chevron-right', 'link')).join(' ')}`
         : ''),
@@ -601,10 +645,12 @@ function reportTable() {
       [
         ['Cash & bank', r.cash],
         ['Accounts receivable', r.receivable],
-        ['Total assets', r.cash + r.receivable],
+        ...r.assets,
+        ['Total assets', r.totalAssets],
+        ...r.debts,
         ['Accounts payable', r.payable],
         ['Equity including earnings', r.equity],
-        ['Total liabilities and equity', r.payable + r.equity],
+        ['Total liabilities and equity', r.totalDebts + r.equity],
       ],
     );
   if (rep === 'trial')
@@ -639,8 +685,18 @@ function dataTools() {
     ${toolCard('file-up', 'Import a CSV', 'Add cash income, expenses, invoices, bills or an opening balance. Review each row before saving. Up to 2,000 rows or 2 MiB.', primary('preview', 'Choose CSV', 'upload') + btn('template', 'Sample CSV', 'download', 'link'))}
     ${toolCard('file-down', 'Export a spreadsheet', 'Choose a CSV for all dates. Use Reports for date filters or a printable PDF.', select('exportKind', [['transactions', 'All transactions'], ...repTypes], 'transactions', 'aria-label="Export format"') + btn('exportChoice', 'Export', 'download'))}
     ${toolCard('database-backup', 'Back up this business', `Save every entry and payment link to a .sjbooks file. ${state.backup ? 'Last backup on ' + new Date(state.backup).toLocaleDateString('en-GB') + (state.backed ? '.' : '. You have newer changes.') : 'No backup saved yet.'}`, btn('backup', 'Save backup', 'download'))}
-    ${toolCard('archive-restore', 'Restore a business', 'Check a .sjbooks file and open it as a separate copy. Your existing books stay untouched.', btn('restore', 'Choose backup', 'folder-open'))}</div>
+    ${toolCard('archive-restore', 'Restore a business', 'Check a .sjbooks file and open it as a separate copy. Your existing books stay untouched.', btn('restore', 'Choose backup', 'folder-open'))}${mappingUI.button()}<section class="card tool" id="folderInfo">${tile('folder-open')}<h3>Daily backup folder</h3><p>Checking settings…</p></section></div>
     ${info('CSV is for spreadsheets. Use a backup to move a whole business, including payments and reversals. Backups and exports are unencrypted. Store them securely.', 'lock-keyhole')}`;
+}
+async function refreshFolders() {
+  const el = $('#folderInfo');
+  try {
+    const status = await call('folderState');
+    if (!el?.isConnected) return;
+    el.innerHTML = `${tile('folder-open')}<h3>Daily backup folder</h3><p>${status.folder ? esc(status.folder) + '<br>Latest copy · ' + (status.last ? esc(new Date(status.last).toLocaleString()) : 'Pending') : 'Optional. Save a daily copy of this business after changes. Choose a private folder, including one synced by your own drive app.'}</p>${status.error ? `<p class="red">${esc(status.error)}</p>` : ''}<div class="actions">${btn('folderIntro', status.folder ? 'Change folder' : 'Choose folder', 'folder-open')}${status.folder ? btn('folderDisable', 'Turn off', '', 'link danger') : ''}</div>`;
+  } catch (e) {
+    if (el?.isConnected) el.textContent = e.message;
+  }
 }
 function preview(p) {
   modal(
@@ -754,7 +810,7 @@ function settings() {
   return `<div class="grid settings"><section class="card"><h3>Business profile</h3><p>These details appear on your documents.</p>
   <form id="profile">${field('Business name', 'name', book.name, 'required maxlength="200"')}${field('Registration number', 'registration', book.registration, 'maxlength="200"')}${field('Contact email', 'email', book.email, 'maxlength="320"', 'email')}
   <label>Business address<textarea name="address" maxlength="2000" rows="3">${esc(book.address)}</textarea></label><p class="fine">Base currency · ${esc(book.currency)}</p>${businessOptions(book)}${submit('Save details')}</form></section>
-  <div><section class="card"><h3>SJ Books Desktop</h3><p>Preview · v${esc(version)} · MIT license</p>
+  <div><section class="card"><h3>Document preferences</h3><p>Change payment terms, prefixes and the printed footer.</p>${btn('nav:preferences', 'Print & numbering', 'printer')}</section><section class="card"><h3>SJ Books Desktop</h3><p>Preview · v${esc(version)} · MIT license</p>
   <label class="check"><input type="checkbox" name="auto" ${state.updates ? 'checked' : ''}> Check GitHub for updates automatically</label><p class="fine">When online, check for newer signed releases at launch, on reconnect and every 12 hours. Your books stay here. You choose when to install and restart.</p>
   <div class="actions">${btn('check', 'Check for updates', 'rotate-ccw')}${btn('source', 'GitHub', 'external-link', 'link')}</div><p id="updateStatus" role="status"></p></section>
   <section class="card"><h3>Optional AI help</h3><p>Connect ChatGPT or Claude in Assistant. Review each question before sending. Local guides work without an account.</p>${btn('nav:assistant', 'Open Assistant', 'sparkles')}</section>
@@ -802,6 +858,7 @@ async function exportPDF(key) {
           ? rep
           : book.entries.find((e) => e.id === key)?.reference ||
             book.orders.find((o) => o.id === key)?.reference ||
+            book.documents.find((d) => d.id === key)?.reference ||
             'entry',
     });
     if (f) toast('Saved ' + f);
@@ -810,7 +867,16 @@ async function exportPDF(key) {
   }
 }
 async function act(node) {
-  const [k, arg] = node.dataset.do.split(':');
+  const [k, arg, ...parts] = node.dataset.do.split(':');
+  if (k === 'mail') return mailUI.action(arg, ...parts);
+  if (k === 'map') return mappingUI.action(arg, ...parts);
+  if (k === 'cat') return catalogUI.action(arg, ...parts);
+  if (k === 'rev') return reviewUI.action(arg, ...parts);
+  if (k === 'docs') return documentsUI.action(arg, ...parts);
+  if (k === 'dir') return directoryUI.action(arg, ...parts);
+  if (k === 'fin') return financeUI.action(arg, ...parts);
+  if (k === 'desk') return workspace.action(arg, ...parts);
+  if (k === 'office') return officeUI.action(arg, ...parts);
   const target = book?.entries.find((x) => x.id === arg);
   const order = book?.orders.find((o) => o.id === arg);
   switch (k) {
@@ -954,6 +1020,28 @@ async function act(node) {
         node.textContent = 'Install and restart';
       }
       break;
+    case 'folderIntro':
+      modal(
+        'Set up daily backups?',
+        `<p>Choose a folder for <b>${esc(book.name)}</b>. A copy will be saved now. While the app is running it checks the active business every 15 minutes and saves changed books at most once each day.</p>
+      ${info('Backups contain unencrypted records and attachments. Anyone with access to the folder can read them. A cloud-synced folder may upload copies through your sync app.')}<p>Copies stay in the folder until you remove them. Keep an eye on disk space. Use Save backup for a fresh copy before making important changes.</p>`,
+        '',
+        btn('close', 'Cancel') + primary('folderChoose', 'Choose folder & save', 'folder-open'),
+      );
+      break;
+    case 'folderChoose':
+    case 'folderDisable': {
+      const result = await call(k);
+      if (result) {
+        close();
+        set(await call('init'));
+        render();
+        toast(
+          k === 'folderDisable' ? 'Daily backups off. Existing copies kept.' : 'Daily backup folder saved.',
+        );
+      }
+      break;
+    }
     case 'backup': {
       const result = await call('backup');
       if (result) {
@@ -1010,16 +1098,33 @@ async function act(node) {
 }
 async function form(f) {
   const data = Object.fromEntries(new FormData(f));
+  if (f.id.startsWith('mail')) return mailUI.form(f, data);
+  if (f.id.startsWith('map')) return mappingUI.form(f, data);
+  if (f.id.startsWith('cat')) return catalogUI.form(f, data);
+  if (f.id.startsWith('rev')) return reviewUI.form(f, data);
+  if (f.id.startsWith('docs')) return documentsUI.form(f, data);
+  if (f.id.startsWith('dir')) return directoryUI.form(f, data);
+  if (f.id.startsWith('fin')) return financeUI.form(f, data);
+  if (f.id.startsWith('office')) return officeUI.form(f, data);
   switch (f.id) {
     case 'checkout':
     case 'delivery':
     case 'invoiceOrder':
       await saveSalesForm(f, data);
       break;
-    case 'create':
-      start(await call('new', profileFields(f, data)));
-      toast('Your books are ready.');
+    case 'create': {
+      const { startHelp, ...profile } = data;
+      const result = await call('new', profileFields(f, profile));
+      if (['chatgpt', 'claude'].includes(startHelp)) {
+        set(result);
+        go('assistant', startHelp);
+        toast('Business created. Connect when ready or choose Today.');
+      } else {
+        start(result);
+        toast('Your books are ready. Open Assistant for the local guide.');
+      }
       break;
+    }
     case 'profile':
       set(await call('profile', { profile: profileFields(f, data) }));
       render();
@@ -1098,6 +1203,17 @@ document.addEventListener('input', (e) => {
   if (e.target.closest('.itemRow') || e.target.name === 'tendered') changeTotal();
 });
 document.addEventListener('change', (e) => {
+  if (e.target.name === 'startHelp') {
+    $('#connectHint').textContent =
+      {
+        local: 'No account needed. Open Assistant anytime for help.',
+        chatgpt:
+          'After setup, continue in your browser to connect an eligible ChatGPT plan. Usage limits apply.',
+        claude: 'After setup, use your own separately billed Anthropic API key or ask in your browser.',
+      }[e.target.value] + ' Connections are shared across businesses under this computer account.';
+    $('#create [type=submit]').innerHTML =
+      (e.target.value === 'local' ? 'Create business' : 'Create & open Assistant') + icon('arrow-right', 16);
+  }
   if (e.target.name === 'filter') {
     filter = e.target.value;
     limit = 60;

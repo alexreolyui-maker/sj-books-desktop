@@ -19,6 +19,8 @@ module.exports = function start(updater) {
   let win,
     store,
     restore,
+    mapping,
+    folderBackups,
     installPending = false;
   const local = join(__dirname, 'index.html');
   const save = async (name, type, ext, content) => {
@@ -83,6 +85,81 @@ module.exports = function start(updater) {
         return store.select(data.id);
       case 'profile':
         return store.update(data);
+      case 'mapChoose': {
+        const row = store.current(data);
+        const file = await open('Accounting export', 'csv', 2);
+        if (!file) return null;
+        store.current(data);
+        const meta = require('./mapping').headers(file.text);
+        const token = randomUUID();
+        mapping = { ...file, token, id: row.id, rev: row.rev };
+        return { name: file.name, token, meta };
+      }
+      case 'mapPreview': {
+        const row = store.current(data);
+        if (!mapping || mapping.token !== data.token || mapping.id !== row.id || mapping.rev !== row.rev)
+          throw Error('Choose a CSV for the current book again.');
+        const out = require('./mapping').transform(mapping.text, data.mapping);
+        return { ...store.preview(data, out), filename: mapping.name };
+      }
+      case 'saveDraft':
+        return save(
+          'SJ-Books-' + day(),
+          'Email draft',
+          'eml',
+          require('./mail').draft(store.current(data).book, data),
+        );
+      case 'workspace':
+        return store.change(data);
+      case 'bankPreview': {
+        store.current(data);
+        const f = await open('Bank statement', 'csv', 2);
+        return f
+          ? {
+              name: f.name,
+              text: f.text,
+              rows: require('./finance').parseStatement(f.text, store.current(data).book.currency),
+            }
+          : null;
+      }
+      case 'financeExport': {
+        store.current(data);
+        return save('SJ-Books-' + day(), 'Spreadsheet', 'csv', require('./finance').encode(data.rows));
+      }
+      case 'directoryExport':
+        return save(
+          'SJ-Books-' + data.kind,
+          'Spreadsheet',
+          'csv',
+          require('./directory').exportCsv(store.current(data).book, data),
+        );
+      case 'attach': {
+        store.current(data);
+        const f = await dialog.showOpenDialog(win, {
+          title: 'Attach a copy',
+          properties: ['openFile'],
+          filters: [{ name: 'Image or PDF', extensions: ['pdf', 'jpg', 'jpeg', 'png'] }],
+        });
+        if (f.canceled) return null;
+        const path = f.filePaths[0],
+          st = await fs.stat(path);
+        if (!st.isFile() || st.size > 2097152) throw Error('Use a file no larger than 2 MiB.');
+        return store.attach(data, {
+          name: basename(path),
+          content: (await fs.readFile(path)).toString('base64'),
+        });
+      }
+      case 'attachment': {
+        const f = store.current(data).book.controls.files.find((f) => f.id === data.fileId);
+        if (!f) throw Error('Attachment not found.');
+        const ext = extname(f.name);
+        return save(
+          basename(f.name, ext),
+          'Document copy',
+          ext.slice(1).toLowerCase(),
+          Buffer.from(f.content, 'base64'),
+        );
+      }
       case 'post':
         return store.post(data);
       case 'delivery':
@@ -117,6 +194,13 @@ module.exports = function start(updater) {
       }
       case 'import':
         return store.apply(data);
+      case 'folderState':
+        store.current(data);
+        return folderBackups.status();
+      case 'folderChoose':
+        return folderBackups.configure(data);
+      case 'folderDisable':
+        return folderBackups.disable(data);
       case 'backup': {
         const row = store.current(data);
         const file = await save(
@@ -221,7 +305,26 @@ module.exports = function start(updater) {
   app
     .whenReady()
     .then(() => {
-      store = new Store(join(app.getPath('userData'), 'businesses.sqlite'));
+      const dir = app.getPath('userData');
+      store = new Store(
+        app.isPackaged ? require('./upgrade').workspaceFile(dir) : join(dir, 'businesses.sqlite'),
+      );
+      folderBackups = require('./backup-folder').createFolderBackups({
+        store,
+        chooseDirectory: async () => {
+          const answer = await dialog.showOpenDialog(win, {
+            title: 'Choose a private backup folder',
+            properties: ['openDirectory', 'createDirectory'],
+          });
+          return answer.canceled ? null : answer.filePaths[0] || null;
+        },
+      });
+      const scheduled = () =>
+        Promise.resolve()
+          .then(() => folderBackups.check())
+          .catch(() => {});
+      scheduled();
+      setInterval(scheduled, 15 * 60 * 1000).unref();
       ipcMain.handle('books', async (event, action, data = {}) => {
         if (
           !win ||
@@ -231,7 +334,10 @@ module.exports = function start(updater) {
         )
           return { error: 'Invalid origin' };
         try {
-          if (['new', 'select', 'demo', 'restore'].includes(action)) assistant?.cancel();
+          if (['new', 'select', 'demo', 'restore'].includes(action)) {
+            assistant?.cancel();
+            mapping = null;
+          }
           return { value: await run(action, data) };
         } catch (e) {
           return { error: e.message || 'Unable to complete this action.' };

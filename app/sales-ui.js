@@ -1,59 +1,55 @@
 'use strict';
 
 // Business type suggests a starting point. A business can choose any combination.
-const businessKinds = [
-  ['retail', 'Retail shop, café or counter'],
-  ['services', 'Services or freelance work'],
-  ['delivery', 'Wholesale or delivery'],
-  ['mixed', 'Shop and deliveries'],
-  ['other', 'Other or custom'],
-];
+const businessKinds = businessNatures.list.map(([v, name]) => [v, name]);
 const salesTools = [
   ['cashier', 'Cashier', 'Take cash and give change', 'shopping-cart'],
-  ['invoices', 'Invoices', 'Bill customers and track payments', 'file-text'],
-  ['deliveries', 'Delivery orders', 'Send goods and invoice later', 'truck'],
+  ['invoices', 'Invoices', 'Track customer payments', 'file-text'],
+  ['deliveries', 'Delivery orders', 'Send goods and bill later', 'truck'],
+  ['quotes', 'Quotes & orders', 'Plan jobs before billing', 'clipboard-list'],
+  ['stock', 'Stock', 'Track items and locations', 'package'],
+  ['purchases', 'Purchasing', 'Order and receive goods', 'package-check'],
+  ['repeat', 'Repeating', 'Review scheduled bills and sales', 'calendar-clock'],
 ];
-const presets = {
-  retail: [true, false, false],
-  services: [false, true, false],
-  delivery: [false, true, true],
-  mixed: [true, true, true],
-  other: [false, false, false],
-};
 function businessOptions(current) {
-  const features = current?.features || { invoices: true };
+  const opts = current?.controls?.settings || {};
+  const enabled = current ? { ...opts, ...current.features } : businessNatures.defaults('services');
+  const hint =
+    businessNatures.list.find(([type]) => type === current?.businessType)?.[2] ||
+    'Pick a business type to suggest the tools you need.';
   return `<div class="businessOptions">
-    <label>What kind of business do you run?${select('businessType', current ? businessKinds : [['', 'Choose a starting point'], ...businessKinds], current?.businessType || '')}</label>
-    <div class="toolTitle">How do you sell? <span>Choose any combination.</span></div>
-    <div class="toolOptions">${salesTools.map(([key, title, caption, i]) => `<label><span>${icon(i, 19)} <input type="checkbox" name="${key}" ${features[key] ? 'checked' : ''}></span><b>${title}</b><small>${caption}</small></label>`).join('')}</div>
-    <p class="fine">Change these choices in Settings anytime. Income, expenses, bills and reports are always available.</p>
-  </div>`;
+ <div class="pair"><label>Nature of business${select('businessType', current ? businessKinds : [['', 'Choose a starting point'], ...businessKinds], current?.businessType || '')}</label>
+ ${field('Main activity', 'nature', opts.nature, 'maxlength="160" placeholder="e.g. Custom printing"')}</div>
+ <p id="natureHint">${esc(hint)}</p>
+ <div class="toolTitle">Choose your tools <span>Change these choices anytime.</span></div>
+ <div class="toolOptions">${salesTools.map(([key, label, cap, i]) => `<label><span>${icon(i, 18)}<input type="checkbox" name="${key}" ${enabled[key] ? 'checked' : ''}></span><b>${label}</b><small>${cap}</small></label>`).join('')}</div>
+ <p class="fine">Your choices shape Today and the sidebar. Other tools and saved history stay available under More. Turn on a sales tool to create new sales with it.</p></div>`;
 }
 function profileFields(f, data) {
-  const features = {};
-  for (const [key] of salesTools) {
-    features[key] = f.elements[key].checked;
-    delete data[key];
-  }
-  return { ...data, businessType: data.businessType || 'other', features };
+  const tools = { nature: data.nature },
+    features = {};
+  salesTools.forEach(([k], i) => {
+    (i < 3 ? features : tools)[k] = f.elements[k].checked;
+    delete data[k];
+  });
+  return { ...data, businessType: data.businessType || 'other', tools, features };
 }
 document.addEventListener('change', (e) => {
   if (e.target.name !== 'businessType') return;
-  const preset = presets[e.target.value] || presets.services;
-  salesTools.forEach(([name], j) => (e.target.form.elements[name].checked = preset[j]));
+  const preset = businessNatures.defaults(e.target.value);
+  salesTools.forEach(([k]) => (e.target.form.elements[k].checked = preset[k]));
+  $('#natureHint').textContent =
+    businessNatures.list.find(([id]) => id === e.target.value)?.[2] ||
+    'Choose any combination for this business.';
 });
-function visibleNav() {
-  return nav.filter(([key]) => {
-    if (key === 'invoice') return book.features.invoices;
-    if (key === 'orders') return book.features.deliveries;
-    if (key === 'cashier') return book.features.cashier;
-    return true;
-  });
-}
+
 function saleReference(prefix, rows) {
+  const cfg = book.controls.settings;
+  prefix = { 'CS-': cfg.cash, 'DO-': cfg.delivery, 'INV-': cfg.invoice, 'BILL-': cfg.bill }[prefix] || prefix;
+
   const refs = new Set(rows.map((e) => e.reference.toUpperCase()));
   let n = rows.length + 1;
-  while (refs.has(prefix + String(n).padStart(4, '0'))) n++;
+  while (refs.has(prefix.toUpperCase() + String(n).padStart(4, '0'))) n++;
   return prefix + String(n).padStart(4, '0');
 }
 function lineFields() {
@@ -79,7 +75,7 @@ function salesForm(cash) {
     cash ? 'Cash sale' : 'New delivery order',
     `
     <div class="pair">${field(cash ? 'Receipt number' : 'Delivery number', 'reference', ref, 'required maxlength="120"')}${field(cash ? 'Sale date' : 'Delivery date', 'date', today(), 'required', 'date')}</div>
-    <div class="pair">${field('Customer', 'party', '', cash ? 'placeholder="Walk-in" maxlength="200"' : 'autofocus required maxlength="200"')}
+    <div class="pair">${field('Customer', 'party', '', cash ? 'list="partyNames" placeholder="Walk-in" maxlength="200"' : 'list="partyNames" autofocus required maxlength="200"')}
     ${cash ? field('Category', 'category', 'Sales', 'maxlength="120"') : field('Deliver to', 'address', '', 'placeholder="Street, city or collection point" maxlength="2000"')}</div>
     ${lineFields()}
     ${
@@ -181,7 +177,7 @@ function orderDetail(o) {
     <div class="address"><small>Deliver to</small><h3>${esc(o.party)}</h3><p class="multiline">${esc(o.address)}</p></div>
     <table><thead><tr><th>Description</th><th class="num">Qty</th></tr></thead><tbody>${o.items.map((i) => `<tr><td>${esc(i.description)}</td><td class="num">${i.qty}</td></tr>`).join('')}</tbody></table>
     <p>${esc(o.description)}</p><div class="signatureLine">Received by ____________________ &nbsp;&nbsp; Date ______________</div></article>
-    ${canConvert ? info('Order value · ' + esc(book.currency) + ' ' + number(o.amount) + (book.features.invoices ? ' · Prices are omitted from the delivery slip.' : ' · Enable Invoices in Settings to create an invoice.')) : ''}`,
+    ${documentsUI.related(o.id)}${canConvert ? info('Order value · ' + esc(book.currency) + ' ' + number(o.amount) + (book.features.invoices ? ' · Prices are omitted from the delivery slip.' : ' · Enable Invoices in Settings to create an invoice.')) : ''}`,
     '',
     (canConvert ? btn('voidOrder:' + o.id, 'Cancel order', '', 'link danger') : '') +
       '<span class="spacer"></span>' +
@@ -208,7 +204,7 @@ function invoiceOrder(o) {
       ),
       'required maxlength="120"',
     )}
-    <div class="pair">${field('Invoice date', 'date', start, 'required min="' + o.date + '"', 'date')}${field('Due date', 'due', today(30) >= start ? today(30) : start, '', 'date')}</div>
+    <div class="pair">${field('Invoice date', 'date', start, 'required min="' + o.date + '"', 'date')}${field('Due date', 'due', today(book.controls.settings.terms) >= start ? today(book.controls.settings.terms) : start, '', 'date')}</div>
     ${field('Category', 'category', 'Sales', 'maxlength="120"')}
     ${info('This records the sale once and links this delivery to the invoice. Record payments on the invoice.')}`,
     'invoiceOrder',

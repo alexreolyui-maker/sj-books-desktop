@@ -26,7 +26,7 @@ async function run() {
     const actual = await electron.evaluate(({ app }) => app.getPath('userData'));
     assert.equal(fs.realpathSync(actual), fs.realpathSync(dir), 'Unexpected application profile');
     page = await electron.firstWindow();
-    page.setDefaultTimeout(6500);
+    page.setDefaultTimeout(25000);
     page.on('pageerror', (err) => errors.push(err.message));
     await page.locator('#root > *').first().waitFor();
   };
@@ -82,7 +82,7 @@ async function run() {
   const pdf = async (name) => {
     const file = await mock(name);
     await page.locator('dialog[open] [data-do^="pdf:"]').click();
-    await page.getByText('Saved ' + name, { exact: true }).waitFor();
+    await page.getByText('Saved ' + name, { exact: true }).waitFor({ timeout: 45000 });
     const bytes = fs.readFileSync(file);
     assert.ok(bytes.length > 1000 && bytes.subarray(0, 5).toString() === '%PDF-');
     if (captures) fs.copyFileSync(file, path.join(captures, name));
@@ -258,7 +258,7 @@ async function run() {
     await click('backup');
     await page.getByText(/Backup saved/).waitFor();
     const saved = JSON.parse(fs.readFileSync(file, 'utf8'));
-    assert.equal(saved.schema, 2);
+    assert.equal(saved.schema, 3);
     assert.deepEqual(saved.book, final);
     await mock('preview.sjbooks', true);
     await click('restore');

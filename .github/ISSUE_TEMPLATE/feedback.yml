@@ -31,6 +31,9 @@ body:
         - I tried a delivery order or conversion to an invoice
         - I tried an import, export or backup
         - I tried the local guide, ChatGPT or Claude
+        - I tried a quotation, order, purchase or repeating document
+        - I tried contacts, statements or inventory
+        - I tried bank matching or the accountant tools
         - I tried another task
     validations:
       required: true
@@ -45,4 +48,4 @@ body:
     id: version
     attributes:
       label: App version and operating system or browser
-      placeholder: For example, SJ Books 0.3.0 on Windows 11 or Safari on iPhone
+      placeholder: For example, SJ Books 0.4.0 on Windows 11 or Safari on iPhone

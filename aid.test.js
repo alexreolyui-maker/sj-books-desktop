@@ -174,7 +174,22 @@ test('Local guides work offline, describe hidden tools and cannot change model i
   const list = lessons(state);
   assert.deepEqual(
     list.map((x) => x.id),
-    ['snapshot', 'cashier', 'delivery', 'invoice', 'backup', 'csv', 'corrections'],
+    [
+      'snapshot',
+      'cashier',
+      'delivery',
+      'invoice',
+      'backup',
+      'csv',
+      'corrections',
+      'setup',
+      'quote',
+      'inventory',
+      'buy',
+      'matching',
+      'month',
+      'connect',
+    ],
   );
   assert.ok(list.every((x) => x.title && x.answer));
   assert.match(list[1].answer, /enable Cashier/);

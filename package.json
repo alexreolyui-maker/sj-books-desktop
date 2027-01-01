@@ -1,6 +1,6 @@
 {
   "name": "sj-books-desktop",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "private": true,
   "description": "Offline bookkeeping for independent small businesses",
   "license": "MIT",
@@ -12,7 +12,14 @@
     "smoke:sales": "node sales-smoke.cjs",
     "mac": "node package-mac.mjs",
     "windows": "npm run --prefix win build",
-    "release:sign": "node release.mjs"
+    "release:sign": "node release.mjs",
+    "smoke:directory": "node directory-smoke.cjs",
+    "smoke:documents": "node documents-smoke.cjs",
+    "smoke:finance": "node finance-smoke.cjs",
+    "smoke:mail": "node mail-smoke.cjs",
+    "smoke:mapping": "node mapping-smoke.cjs",
+    "smoke:review": "node review-smoke.cjs",
+    "smoke:workspace": "node workspace-smoke.cjs"
   },
   "devDependencies": {
     "@electron/asar": "4.3.4",

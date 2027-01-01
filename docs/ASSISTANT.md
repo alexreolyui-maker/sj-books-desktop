@@ -1,8 +1,8 @@
-# Use Assistant in SJ Books Preview 0.3.0
+# Use Assistant in SJ Books Preview 0.4.0
 
-[Download for Mac or Windows](https://github.com/alexreolyui-maker/sj-books-desktop/releases/tag/v0.3.0) · [Try the sample invoice](https://alexreolyui-maker.github.io/sj-books-desktop/#challenge) · [Report a problem](https://github.com/alexreolyui-maker/sj-books-desktop/issues/new?template=feedback.yml)
+[Download for Mac or Windows](https://github.com/alexreolyui-maker/sj-books-desktop/releases/tag/v0.4.0) · [Try the sample invoice](https://alexreolyui-maker.github.io/sj-books-desktop/#challenge) · [Report a problem](https://github.com/alexreolyui-maker/sj-books-desktop/issues/new?template=feedback.yml)
 
-**Use a practice company with fictional data.** Preview 0.3.0 is a manual install. It uses the same preview data folder as 0.2.0. Save a backup of each business under **Import & export** before replacing the previous preview. Keep your original backups from 0.1.0.
+**Use a practice company with fictional data.** Preview 0.4.0 is a manual install. The packaged app makes a separate first-run copy of the previous 0.2 or 0.3 database. Save a backup of each business under **Import & export** before replacing the previous preview. Keep your original backups from 0.1.0.
 
 ## Try it offline first
 
@@ -11,6 +11,10 @@
 3. Select **How do I invoice a delivery?** to see the steps. You can enable **Delivery orders** and **Invoices** in Settings.
 
 The local guide uses built-in instructions and calculations. It works offline without an account. No AI provider receives a question from this tab.
+
+## Choose an assistant during setup
+
+Choose **Set up a business**, select a business type and review your suggested tools. Leave **Offline guide** selected to go straight to Today. To set up an online option, select **ChatGPT** or **Claude** and choose **Create & open Assistant**. The book is created first, so you can finish connecting later. Choose **Help set up my business** to insert a question about the preset. It excludes the business name and custom activity. Edit it before sending.
 
 ## Ask a custom question
 
@@ -36,4 +40,4 @@ The local guide uses built-in instructions and calculations. It works offline wi
 
 ## What was tested
 
-Automated checks used fictional books, simulated credentials and provider responses. The desktop walkthrough checked the review step, opt-in totals, declined permission, sign-out, cancellation and switching businesses without changing either book. Live provider sign-in, real credential storage and billed requests still need testing. Please leave prompts, keys, sign-in links, private screenshots and real business records out of public issues.
+Automated checks used fictional books, simulated credentials and provider responses. The desktop walkthrough checked the review step, opt-in totals, declined permission, sign-out, cancellation and switching businesses without changing either book. An anonymous request to the ChatGPT authorization endpoint redirected to its login screen. Authenticated sign-in, real credential storage and billed requests still need testing. Please leave prompts, keys, sign-in links, private screenshots and real business records out of public issues.

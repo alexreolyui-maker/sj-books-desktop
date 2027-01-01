@@ -3,7 +3,26 @@
 // Monetary values in a saved book are always integer minor units. Limit gross
 // activity (including reversals) so even intermediate report totals are exact.
 const MAX_AMOUNT = 99_999_999_999_999;
-const TYPES = new Set(['opening', 'income', 'expense', 'invoice', 'bill', 'receipt', 'payment', 'reversal']);
+const takes = new Set(['receipt', 'credit', 'contraIn']);
+const settles = new Set([...takes, 'payment', 'debit', 'contraOut']);
+const contra = new Set(['contraIn', 'contraOut']);
+const TYPES = new Set([
+  'opening',
+  'income',
+  'expense',
+  'invoice',
+  'bill',
+  'receipt',
+  'payment',
+  'reversal',
+  'credit',
+  'debit',
+  'contraIn',
+  'contraOut',
+  'refundOut',
+  'refundIn',
+  'journal',
+]);
 const CASH = 'Cash & bank',
   AR = 'Accounts receivable',
   AP = 'Accounts payable';
@@ -132,6 +151,9 @@ function lineItems(items, document, amount) {
 // Replay in posting order, including when restoring a backup. Each document
 // keeps a date-ordered settlement history so a backdated receipt cannot
 // overpay a document even temporarily, before a later reversal took effect.
+function journalAccount(a) {
+  return a === CASH || a === CAPITAL || /^(Asset|Liability|Equity|Income|Expense) · \S.{0,119}$/u.test(a);
+}
 function indexBook(source) {
   const book = profile(source);
   const byId = new Map(),
@@ -161,7 +183,7 @@ function indexBook(source) {
     requireThat(TYPES.has(type), 'Unknown transaction type.');
     const date = day(input.date, 'Date');
     const document = type === 'invoice' || type === 'bill';
-    const settlement = type === 'receipt' || type === 'payment';
+    const settlement = settles.has(type);
     const undo = type === 'reversal';
     const against = text(input.against, 'Linked transaction ID', 128, settlement || undo);
     requireThat(!against || settlement || undo, 'This transaction cannot be linked to another entry.');
@@ -173,8 +195,8 @@ function indexBook(source) {
       if (undo) requireThat(target.type !== 'reversal', 'A reversal cannot itself be reversed.');
       else
         requireThat(
-          target.type === (type === 'receipt' ? 'invoice' : 'bill'),
-          type === 'receipt' ? 'Select an invoice for this receipt.' : 'Select a bill for this payment.',
+          target.type === (takes.has(type) ? 'invoice' : 'bill'),
+          takes.has(type) ? 'Select an invoice for this receipt.' : 'Select a bill for this payment.',
         );
     }
 
@@ -205,10 +227,26 @@ function indexBook(source) {
         'The customer or supplier must match the linked transaction.',
       );
       party = target.party;
-      if (undo) category = target.category;
+      if (undo || type === 'credit' || type === 'debit') category = target.category;
     }
     if (!category) category = defaultCategory(type);
     const entry = { id, type, date, party, description, category, amount, reference, due, against, items };
+    if (type === 'journal') {
+      for (const side of ['dr', 'cr']) {
+        const a = text(input[side], 'Account', 140, true);
+        requireThat(journalAccount(a), 'Choose a valid journal account.');
+        entry[side] = a;
+      }
+      requireThat(entry.dr !== entry.cr, 'Choose different debit and credit accounts.');
+      requireThat(description && reference, 'Enter a journal reference and explanation.');
+    }
+    if (contra.has(type)) entry.offset = identifier(input.offset, 'Contra pair');
+    if (['credit', 'debit', 'refundOut', 'refundIn', 'journal'].includes(type)) {
+      requireThat(reference && description, 'Enter a reference and a reason.');
+      const key = referenceKey(type, '', reference);
+      requireThat(!references.has(key), 'This reference is already in use.');
+      references.add(key);
+    }
     if (sourceId) entry.sourceId = sourceId;
     if (!replay && undo && target.type === 'opening') {
       requireThat(
@@ -249,7 +287,7 @@ function indexBook(source) {
       );
     }
 
-    const undoSettlement = undo && (target.type === 'receipt' || target.type === 'payment');
+    const undoSettlement = undo && settles.has(target.type);
     if (settlement || undoSettlement) {
       const doc = documents.get(settlement ? against : target.against);
       const delta = settlement ? -amount : amount;
@@ -290,13 +328,47 @@ function indexBook(source) {
     return entry;
   }
   for (const entry of source.entries) add(entry, true);
+  verifyContras(book.entries);
+  for (const mod of ['documents', 'directory', 'finance', 'controls', 'catalog', 'mail'])
+    book[mod] = require('./' + mod).normalize(book);
   return { book, add, byId };
 }
 
+function verifyContras(entries) {
+  const pairs = new Map(),
+    undone = new Map(),
+    refs = new Set();
+  for (const e of entries) {
+    if (e.type === 'reversal') undone.set(e.against, e.date);
+    if (!contra.has(e.type)) continue;
+    const group = pairs.get(e.offset) || [];
+    group.push(e);
+    pairs.set(e.offset, group);
+  }
+  for (const group of pairs.values()) {
+    const [a, b] = group;
+    const key = referenceKey('contra', '', a.reference);
+    requireThat(
+      a.reference && a.reference === b?.reference && !refs.has(key),
+      'Use a unique matching contra reference.',
+    );
+    refs.add(key);
+    requireThat(
+      group.length === 2 &&
+        a.type !== b.type &&
+        a.amount === b.amount &&
+        a.date === b.date &&
+        a.party.trim().normalize('NFC').toUpperCase() === b.party.trim().normalize('NFC').toUpperCase() &&
+        undone.get(a.id) === undone.get(b.id),
+      'A contra needs equal, simultaneous offsets for the same contact.',
+    );
+  }
+}
 function appendMany(book, inputs) {
   requireThat(Array.isArray(inputs), 'Expected a transaction list.');
   const state = indexBook(book);
   for (const input of inputs) state.add(input);
+  verifyContras(state.book.entries);
   return state.book;
 }
 
@@ -327,6 +399,20 @@ function pair(entry) {
       return [AR, 'Income · ' + entry.category];
     case 'bill':
       return ['Expense · ' + entry.category, AP];
+    case 'credit':
+      return ['Income · ' + entry.category, AR];
+    case 'debit':
+      return [AP, 'Expense · ' + entry.category];
+    case 'contraIn':
+      return ['Contra clearing', AR];
+    case 'contraOut':
+      return [AP, 'Contra clearing'];
+    case 'refundOut':
+      return ['Income · ' + (entry.category || 'Sales returns'), CASH];
+    case 'refundIn':
+      return [CASH, 'Expense · ' + (entry.category || 'Purchase returns')];
+    case 'journal':
+      return [entry.dr, entry.cr];
     case 'receipt':
       return [CASH, AR];
     case 'payment':
@@ -357,14 +443,16 @@ function report(source, from = '', to = '') {
     if (undo) reversed.push(entry.id);
     const delta = undo ? -amount : amount;
     if (entry.type === 'invoice' || entry.type === 'bill') open[entry.id] = undo ? 0 : amount;
-    if (entry.type === 'receipt' || entry.type === 'payment') open[entry.against] -= delta;
+    if (settles.has(entry.type)) open[entry.against] -= delta;
 
     const [debit, credit] = undo ? pair(entry).reverse() : pair(entry);
     balances.set(debit, balance(debit) + amount);
     balances.set(credit, balance(credit) - amount);
     if (from && date < from) continue;
-    if (entry.type === 'income' || entry.type === 'invoice') income += delta;
-    if (entry.type === 'expense' || entry.type === 'bill') expense += delta;
+    if (debit.startsWith('Income · ')) income -= amount;
+    if (credit.startsWith('Income · ')) income += amount;
+    if (debit.startsWith('Expense · ')) expense += amount;
+    if (credit.startsWith('Expense · ')) expense -= amount;
     lines.push(
       { id, date, account: debit, debit: amount, credit: 0 },
       { id, date, account: credit, debit: 0, credit: amount },
@@ -378,14 +466,26 @@ function report(source, from = '', to = '') {
   const cash = balance(CASH),
     receivable = balance(AR),
     payable = -balance(AP) || 0;
+  const assets = trial
+    .filter((r) => r.account.startsWith('Asset · '))
+    .map((r) => [r.account, r.debit - r.credit]);
+  const debts = trial
+    .filter((r) => r.account.startsWith('Liability · '))
+    .map((r) => [r.account, r.credit - r.debit]);
+  const totalAssets = assets.reduce((n, [, amount]) => n + amount, cash + receivable);
+  const totalDebts = debts.reduce((n, [, amount]) => n + amount, payable);
   return {
+    assets,
+    debts,
+    totalAssets,
+    totalDebts,
     cash,
     receivable,
     payable,
     income,
     expense,
     profit: income - expense,
-    equity: cash + receivable - payable,
+    equity: totalAssets - totalDebts,
     trial,
     lines,
     open,
@@ -394,4 +494,14 @@ function report(source, from = '', to = '') {
 }
 
 module.exports = { parseMoney, append, appendMany, createAppender, validate, report };
-module.exports.fields = { day, text, identifier, lineItems, MAX_AMOUNT, referenceKey, defaultCategory };
+module.exports.fields = {
+  journalAccount,
+  pair,
+  day,
+  text,
+  identifier,
+  lineItems,
+  MAX_AMOUNT,
+  referenceKey,
+  defaultCategory,
+};
