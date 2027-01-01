@@ -2,6 +2,7 @@
 const $ = id => document.getElementById(id);
 const descriptions = {
   overview: $('shot').alt,
+  assistant: 'Assistant with offline guidance, optional ChatGPT and Claude, and a choice to include totals',
   cashier: 'Cashier showing MYR 15.40 in change for a MYR 34.60 sale at a sample bakery',
   delivery: 'Delivery slip showing quantities with a Create invoice action',
   'import-export': 'CSV import, export, backup and restore tools in SJ Books Desktop'
