@@ -1,6 +1,10 @@
 # SJ Books Desktop
 
-Offline bookkeeping for small businesses on Windows and Mac. Start with your own business or try the practice company. No account or server is required.
+Free, open-source bookkeeping for small businesses on Windows and Mac. Work offline without an account.
+
+[Try the 30-second invoice demo](https://alexreolyui-maker.github.io/sj-books-desktop/#challenge) · [Give tester feedback](https://github.com/alexreolyui-maker/sj-books-desktop/issues/new?template=feedback.yml)
+
+**Use fictional data only.** In 0.1.0, imports can skip valid bills or expenses and count corrections twice. A late reversal can prevent replacing an opening balance. [Read the known issues](docs/KNOWN-ISSUES.md).
 
 **Beta 0.1.0** · [Download for Windows x64](https://github.com/alexreolyui-maker/sj-books-desktop/releases/download/v0.1.0/SJ-Books-0.1.0-Windows-x64-Setup.exe) · [Download for Mac](https://github.com/alexreolyui-maker/sj-books-desktop/releases/download/v0.1.0/SJ-Books-0.1.0-Mac-Universal.dmg) · [Illustrated guide](docs/SJ-Books-Quick-Start.pdf) · [All releases and checksums](https://github.com/alexreolyui-maker/sj-books-desktop/releases)
 
@@ -19,13 +23,13 @@ The beta is for evaluation. The Windows installer is unsigned. The Mac app has a
 2. Review the sample invoice for 350.00 and select **Save invoice**. Use **Save PDF** for a copy.
 3. Select **Record payment**, enter 150.00, then save. The invoices list shows 200.00 outstanding.
 4. Open **Reports**. Compare Profit & loss with the Balance sheet and follow the entries in the Journal.
-5. Choose **Use my own books** to start a separate business. Enter the business name, choose a currency and optionally enter an opening cash balance. Add your contact details under Settings.
+5. Under **Import & export**, back up the sample company. Restore a copy and compare its balances with the original.
 
 The practice business is separate from real books. Any changes to practice data stay on this computer. The eight in-app lessons also cover bills and expenses, corrections, CSV imports and recovery.
 
 ## Bring data in and take it out
 
-In **Import & export**, choose the [sample CSV](docs/transactions.csv). Replace the examples with your own rows. Use UTF-8, comma-separated columns, YYYY-MM-DD dates and positive amounts with at most two decimals. Each file can have up to 2,000 rows and 2 MiB.
+In **Import & export**, choose the [sample CSV](docs/transactions.csv). Use fictional rows for testing. Use UTF-8, comma-separated columns, YYYY-MM-DD dates and positive amounts with at most two decimals. Each file can have up to 2,000 rows and 2 MiB.
 
 | Type | What it records | Additional fields |
 | --- | --- | --- |
@@ -48,7 +52,7 @@ Export transactions and reports to CSV or save individual documents and reports 
 - Whole-number invoice and bill quantities, partial payments, dated reversals, automatic journal entries and five date-filtered reports.
 - Integer monetary arithmetic. Sales on credit count as income on the invoice date. The linked payment reduces the outstanding balance without recognizing income twice. Bills use the corresponding expense treatment.
 
-Check your figures independently before relying on the beta. It has no multi-user sync, separate access controls within one OS account, bank feeds, inventory, payroll, statutory tax calculations or electronic filing. It does not connect to a hosted accounting service. The current storage limit is 48 MiB per business.
+This beta is for evaluation with sample data. It has no multi-user sync, separate access controls within one OS account, bank feeds, inventory, payroll, statutory tax calculations or electronic filing. It does not connect to a hosted accounting service. The current storage limit is 48 MiB per business.
 
 ## Privacy and updates
 
