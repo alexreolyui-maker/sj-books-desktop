@@ -13,8 +13,9 @@ function fileStem(name) {
 }
 
 module.exports = function start(updater) {
-  const { app, BrowserWindow, Menu, dialog, ipcMain, shell } = require('electron');
+  const { app, BrowserWindow, Menu, dialog, ipcMain, shell, safeStorage, clipboard } = require('electron');
   if (process.platform === 'win32') app.setAppUserModelId('com.sjbooks.desktop.preview');
+  let assistant;
   let win,
     store,
     restore,
@@ -59,6 +60,19 @@ module.exports = function start(updater) {
   }
   async function run(action, data) {
     switch (action) {
+      case 'assistant': {
+        if (!assistant) {
+          const { createAssistant } = require('./assistant');
+          assistant = createAssistant({
+            store,
+            safeStorage,
+            dir: join(app.getPath('userData'), 'assistant-connections'),
+            openExternal: (url) => shell.openExternal(url),
+            copy: (text) => clipboard.writeText(text),
+          });
+        }
+        return assistant.run(data);
+      }
       case 'init':
         return { ...store.state(), version: updater.version };
       case 'new':
@@ -192,6 +206,7 @@ module.exports = function start(updater) {
       updater.ready();
     });
     win.on('closed', () => {
+      assistant?.cancel();
       win = null;
     });
     win.loadFile(local);
@@ -216,6 +231,7 @@ module.exports = function start(updater) {
         )
           return { error: 'Invalid origin' };
         try {
+          if (['new', 'select', 'demo', 'restore'].includes(action)) assistant?.cancel();
           return { value: await run(action, data) };
         } catch (e) {
           return { error: e.message || 'Unable to complete this action.' };

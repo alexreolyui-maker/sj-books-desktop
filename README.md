@@ -4,9 +4,9 @@ Free, open-source bookkeeping for small businesses on Windows and Mac. Work offl
 
 [Try the 30-second invoice demo](https://alexreolyui-maker.github.io/sj-books-desktop/#challenge) · [Give tester feedback](https://github.com/alexreolyui-maker/sj-books-desktop/issues/new?template=feedback.yml)
 
-**Preview 0.2.0 · Use fictional data only.** Choose the tools you need for each business. Turn on Cashier for paid sales, Invoices for customers who pay later, or Delivery orders for goods you dispatch before billing. Combine any of them in Settings.
+**Preview 0.3.0 · Use fictional data only.** Choose the tools you need for each business. Turn on Cashier for paid sales, Invoices for customers who pay later, or Delivery orders for goods you dispatch before billing. Combine any of them in Settings.
 
-[Download the preview for Windows or Mac](https://github.com/alexreolyui-maker/sj-books-desktop/releases/tag/v0.2.0) · [Illustrated guide](docs/assets/SJ-Books-0.2.0-Quick-Start.pdf) · [Testing results and limitations](docs/PREVIEW.md)
+[Download the preview for Windows or Mac](https://github.com/alexreolyui-maker/sj-books-desktop/releases/tag/v0.3.0) · [Illustrated sales guide](docs/assets/SJ-Books-0.2.0-Quick-Start.pdf) · [New assistant guide](docs/ASSISTANT.md) · [Preview checks](docs/PREVIEW-0.3.md)
 
 ![Cash sale and change in the fictional Juniper Bakehouse example](docs/assets/cashier.png)
 
@@ -15,7 +15,7 @@ Free, open-source bookkeeping for small businesses on Windows and Mac. Work offl
 - **Windows 10 or 11, x64.** Run the setup executable, choose whether to add a desktop shortcut and launch SJ Books Preview from the Start menu.
 - **macOS 13 or later, Intel or Apple silicon.** Open the disk image, drag SJ Books Preview to Applications and open the app from there.
 
-The preview installs separately from 0.1.0. Keep original backups. Preview can restore old backups, but 0.1.0 cannot restore new ones. [Read about the older version’s issues](docs/KNOWN-ISSUES.md). The Windows installer is unsigned. The Mac app has a local ad hoc signature and has not been notarized by Apple. Your operating system may warn or block installation. Only use downloads you trust. Check the file hash against SHA256SUMS.txt on the release page. Keep OS protections enabled.
+**Back up each business before installing.** This replaces the 0.2.0 preview and shares its data folder. It installs separately from 0.1.0. Keep original backups. Preview can restore old backups, but 0.1.0 cannot restore new ones. [Read about the older version’s issues](docs/KNOWN-ISSUES.md). The Windows installer is unsigned. The Mac app has a local ad hoc signature and has not been notarized by Apple. Your operating system may warn or block installation. Only use downloads you trust. Check the file hash against SHA256SUMS.txt on the release page. Keep OS protections enabled.
 
 ## Try it in five minutes
 
@@ -26,6 +26,16 @@ The preview installs separately from 0.1.0. Keep original backups. Preview can r
 5. Under **Import & export**, back up the sample company. Restore a copy and compare its balances with the original.
 
 The practice business is separate from real books. Any changes to practice data stay on this computer. The ten in-app lessons also cover bills and expenses, corrections, CSV imports and recovery.
+
+## Get help with a task
+
+Open **Assistant → Local guide** for seven offline topics. Try “How do I invoice a delivery?” or check totals in the practice business.
+
+For a custom answer, choose **ChatGPT** with an eligible plan or **Claude** with your own separately billed Anthropic Developer API key. The online connections are optional. You can also copy a question and paste it into the provider’s website. [Read the assistant guide](docs/ASSISTANT.md) before connecting.
+
+**The assistant is read-only.** Review each in-app question before sending. Totals start off and you choose whether to share them for that question. The provider receives the approved text and SJ Books instructions. Never enter private information. Anyone using the same computer account can use its saved connections across businesses.
+
+![Local guide with fictional balances for Maple Studio](docs/assets/guide.png)
 
 ## Try a delivery
 
@@ -49,7 +59,7 @@ The preview flags likely duplicates and blocks import until invalid rows are cor
 
 Export transactions and reports to CSV or save individual documents and reports as PDFs. **Save backup** preserves all entries and payment links in a single `.sjbooks` file. Keep a secure copy away from the computer. **Restore** checks the file and opens a new business without overwriting an existing one. A spreadsheet alone cannot recover linked payments, reversals, delivery orders and itemized cash receipts.
 
-![Import, export and recovery tools](docs/import-export.png)
+![Import, export and recovery tools](docs/assets/import-export.png)
 
 ## What this beta covers
 
@@ -66,6 +76,12 @@ Books, exports and backups are **unencrypted** at the application level. Anyone 
 
 This preview is a separate manual download. It does not roll out to existing installations. Automatic checks are on by default in Preview, at startup, on reconnect and every 12 hours while online. Use **Settings** to disable checks or choose **Check for updates**. The app continues to work offline. The check contacts GitHub for a signed release manifest. It sends no accounting records. If a compatible version is available, back up, review the update and select **Install and restart**. Only an update signed with the maintainer's release key will load. Changes to the runtime, installer or trust key require a new installer. Community pull requests do not update installed apps.
 
+## Help shape the next version
+
+[See the roadmap](docs/ROADMAP.md) · [Suggest a feature](https://github.com/alexreolyui-maker/sj-books-desktop/issues/new?template=feature.yml) · [Contribute code or examples](CONTRIBUTING.md)
+
+SJ Books Desktop is an independent offline app. The public repository contains the desktop code and demo. We welcome help with quotations, sales orders, contact statements and stock movements. A fictional example and the balances you expect are a useful starting point. The project has no dedicated support team.
+
 ## Develop and contribute
 
 Use Node.js 22.13 or later with npm. Run these commands in a fresh checkout.
@@ -76,7 +92,7 @@ npm test
 npm start
 ```
 
-Run `npm run smoke` and `npm run smoke:sales` on a graphical desktop for the cashier, delivery, sample invoice, PDF, payments, import, backup, restore and reopen checks. The test uses a temporary profile under `check-*`. On macOS, `SJ_BOOKS_ELECTRON_SMOKE=1 npm test` also launches an Electron fixture to test a signed update.
+Run `npm run smoke` and `npm run smoke:sales` on a graphical desktop for the cashier, delivery, sample invoice, PDF, payments, import, backup, restore and reopen checks. Run `npm run smoke:assistant` for the offline provider simulations. The tests use temporary profiles under `check-*`. On macOS, `SJ_BOOKS_ELECTRON_SMOKE=1 npm test` also launches an Electron fixture to test a signed update.
 
 See [contributing](CONTRIBUTING.md), [release builds](docs/BUILD.md) and [security reporting](SECURITY.md). Please use fictional data in issues and pull requests.
 

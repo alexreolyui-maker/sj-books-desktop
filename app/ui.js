@@ -54,6 +54,7 @@ const nav = [
   ['bill', 'Bills', 'receipt-text'],
   ['reports', 'Reports', 'chart-column'],
   ['data', 'Import & export', 'arrow-right-left'],
+  ['assistant', 'Assistant', 'sparkles'],
   ['learn', 'Tutorials', 'book-open'],
   ['settings', 'Settings', 'settings'],
 ];
@@ -155,6 +156,7 @@ function modal(title, html, form = '', footer = '', wide = false) {
   $('dialog [autofocus]')?.focus();
 }
 function go(key) {
+  helpDesk.destroy();
   close();
   view = key;
   query = '';
@@ -230,8 +232,9 @@ function render() {
   <div class="asideEnd">${icon('hard-drive', 15)} Preview <span>v${esc(version)}</span></div></aside>
   <main><div class="container">
   <header><div><h1>${item[1]}</h1><p>${headNote()}</p></div><div class="actions">${headAction()}</div></header>
-  <div id="update"></div><div id="content">${{ home: overview, cashier: salesList, orders: salesList, entries: listing, invoice: listing, bill: listing, reports: reports, data: dataTools, learn: tutorial, settings: settings }[view]()}</div>
+  <div id="update"></div><div id="content">${{ assistant: helpDesk.template, home: overview, cashier: salesList, orders: salesList, entries: listing, invoice: listing, bill: listing, reports: reports, data: dataTools, learn: tutorial, settings: settings }[view]()}</div>
   </div></main></div>`;
+  if (view === 'assistant') helpDesk.mount();
   if (['entries', 'invoice', 'bill'].includes(view)) fillRows();
   updateBanner();
 }
@@ -245,11 +248,13 @@ function headNote() {
     bill: 'Track supplier bills and payments',
     reports: 'Accrual basis · ' + esc(book.currency),
     data: 'Move records and keep a recovery copy',
+    assistant: 'Get step-by-step help or ask about your totals',
     learn: 'Practice everyday tasks with step-by-step guidance',
     settings: 'Business details and desktop preferences',
   }[view];
 }
 function headAction() {
+  if (view === 'assistant') return btn('nav:learn', 'Tutorials', 'book-open');
   if (view === 'orders') return primary('newOrder', 'New delivery order', 'plus');
   if (view === 'cashier') return primary('cashSale', 'New cash sale', 'plus');
   if (view === 'home' || view === 'entries')
@@ -752,6 +757,7 @@ function settings() {
   <div><section class="card"><h3>SJ Books Desktop</h3><p>Preview · v${esc(version)} · MIT license</p>
   <label class="check"><input type="checkbox" name="auto" ${state.updates ? 'checked' : ''}> Check GitHub for updates automatically</label><p class="fine">When online, check for newer signed releases at launch, on reconnect and every 12 hours. Your books stay here. You choose when to install and restart.</p>
   <div class="actions">${btn('check', 'Check for updates', 'rotate-ccw')}${btn('source', 'GitHub', 'external-link', 'link')}</div><p id="updateStatus" role="status"></p></section>
+  <section class="card"><h3>Optional AI help</h3><p>Connect ChatGPT or Claude in Assistant. Review each question before sending. Local guides work without an account.</p>${btn('nav:assistant', 'Open Assistant', 'sparkles')}</section>
   <section class="card"><h3>Help improve SJ Books</h3><p>Share what worked and where you got stuck. Feedback is public on GitHub. Leave out personal information, company records and backups.</p>${btn('feedback', 'Share feedback', 'external-link')}</section>
   <section class="card"><h3>Local data</h3><p>One computer account can access all businesses here. Data is stored locally without app-level encryption. Keep a backup in a secure location.</p>${btn('backup', 'Back up this business', 'database-backup')}</section></div></div>`;
 }

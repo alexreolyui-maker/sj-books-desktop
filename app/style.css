@@ -1442,3 +1442,270 @@ footer {
     margin-top: 14px;
   }
 }
+
+/* Assistant */
+#assistant {
+  max-width: 1090px;
+}
+.assistTabs,
+.assistActions,
+.linkedProvider,
+.profiles,
+.modelRow,
+.aiCaption,
+.assistTabs span.fine {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.assistActions,
+.linkedProvider,
+.profiles,
+.modelRow {
+  flex-wrap: wrap;
+  margin-top: 16px;
+}
+.assistTabs {
+  margin-bottom: 18px;
+  gap: 5px;
+  border-bottom: 1px solid #e0e1eb;
+}
+.assistTabs button {
+  border: none;
+  box-shadow: none;
+  background: none;
+  color: #60657d;
+  position: relative;
+  border-radius: 0;
+  padding: 10px 18px 14px;
+  min-height: 42px;
+}
+.assistTabs button[aria-pressed='true'] {
+  color: var(--violet);
+  font-weight: 690;
+}
+.assistTabs button[aria-pressed='true']:after {
+  content: '';
+  position: absolute;
+  bottom: -1px;
+  inset-inline: 8px;
+  height: 3px;
+  background: var(--violet);
+  border-radius: 4px;
+}
+.assistTabs .fine {
+  margin: 0 6px 7px;
+}
+.assistCard {
+  padding: 22px 26px;
+  margin-bottom: 16px;
+}
+.assistCard p,
+.assistFoot {
+  font-size: 13px;
+  line-height: 1.62;
+  max-width: 82ch;
+  overflow-wrap: anywhere;
+}
+.assistCard h2,
+.guideAnswer h2 {
+  font-size: 22px;
+  margin: 12px 0 6px;
+  letter-spacing: -0.6px;
+}
+.aiCaption {
+  color: #6344ce;
+  font-size: 13px;
+  font-weight: 650;
+  gap: 8px;
+}
+.assistCard .assistFoot,
+.assistFoot {
+  font-size: 12.5px;
+  color: #646b82;
+  margin: 15px 0 0;
+}
+#assistant .chatgptConnect {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  margin-top: 14px;
+  background: #171717;
+  color: white;
+  border: 0;
+  border-radius: 50px;
+  min-height: 44px;
+  font-size: 15px;
+  font-weight: 540;
+  padding-inline: 22px;
+}
+#assistant .chatgptConnect:hover {
+  background: #363636;
+}
+#assistant .profiles label,
+#assistant .modelRow label {
+  margin: 0;
+  flex: 1;
+  min-width: 200px;
+  max-width: 410px;
+}
+#assistant input[type='password'] {
+  max-width: 600px;
+}
+.profiles select,
+.modelRow select {
+  width: 100%;
+}
+.profiles,
+.modelRow {
+  align-items: end;
+}
+.linkedProvider > div {
+  flex: 1;
+  min-width: 150px;
+  overflow-wrap: anywhere;
+}
+.linkedProvider p {
+  margin-bottom: 0;
+}
+.guideGrid {
+  display: grid;
+  grid-template-columns: minmax(246px, 34%) 1fr;
+}
+.guideList {
+  border-right: 1px solid var(--line);
+  padding: 18px 12px;
+  background: #fefeff;
+}
+.guideList h6 {
+  margin: 8px 12px 16px;
+}
+.guideList button {
+  display: flex;
+  width: 100%;
+  white-space: normal;
+  text-align: left;
+  justify-content: flex-start;
+  background: none;
+  box-shadow: none;
+  border: none;
+  font-weight: 520;
+  font-size: 13px;
+  line-height: 1.4;
+  min-height: 46px;
+  padding: 12px;
+  margin-bottom: 4px;
+}
+.guideList button:hover {
+  background: #f6f5fb;
+}
+.guideList button.chosen {
+  background: #eeeaff;
+  color: #5937cc;
+  font-weight: 660;
+}
+.guideAnswer {
+  padding: 32px;
+  overflow-wrap: anywhere;
+}
+.guideAnswer h2 {
+  margin-top: 20px;
+}
+.localText,
+.aiText,
+#assistant pre {
+  font: inherit;
+  font-size: 14px;
+  line-height: 1.8;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  color: #3d425d;
+}
+.localText {
+  margin: 13px 0 26px;
+}
+#assistant pre {
+  padding: 15px 18px;
+  background: #f7f7fb;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  max-height: 290px;
+  overflow: auto;
+  font-size: 13px;
+  margin: 12px 0;
+}
+#assistant details {
+  margin: 15px 0 20px;
+}
+#assistant summary {
+  color: #5634c5;
+  font-weight: 570;
+  cursor: pointer;
+}
+#assistant .examples {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin: 14px 0;
+}
+.examples button {
+  font-size: 12px;
+  padding: 8px 12px;
+  white-space: normal;
+  min-height: 32px;
+  border-radius: 20px;
+}
+.aiResponse {
+  border-top: 3px solid var(--violet);
+}
+.aiResponse > p {
+  white-space: pre-wrap;
+}
+#assistant .notice:not(:empty) {
+  position: sticky;
+  bottom: 8px;
+  z-index: 2;
+  border-radius: 10px;
+  padding: 10px 16px;
+  background: #ebe8ff;
+  color: #5331be;
+  margin: 12px 0;
+  font-size: 13px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+#assistant .notice.failure {
+  background: #ffeae8;
+  color: #99352a;
+}
+#assistant.waiting .assistantBody {
+  opacity: 0.72;
+}
+#assistant.waiting .assistantBody,
+#assistant.waiting .assistTabs {
+  pointer-events: none;
+}
+@media (max-width: 1050px) {
+  .guideAnswer {
+    padding: 25px;
+  }
+  .assistTabs button {
+    padding-inline: 13px;
+  }
+  .assistCard {
+    padding: 20px;
+  }
+}
+
+@media (max-width: 1080px) {
+  aside .brand {
+    font-size: 18px;
+    gap: 6px;
+    white-space: nowrap;
+  }
+  aside .brand img {
+    width: 29px;
+    height: 29px;
+  }
+}

@@ -31,7 +31,7 @@ function inspect(folder) {
     }
     if (
       !entry.isFile() ||
-      (!/\.(?:js|json|html|css|svg|txt|woff2|png|ico)$/i.test(entry.name) &&
+      (!/\.(?:js|cjs|json|html|css|svg|txt|woff2|png|ico)$/i.test(entry.name) &&
         entry.name !== 'update-public.pem')
     )
       throw new Error('Unexpected file in app: ' + entry.name);

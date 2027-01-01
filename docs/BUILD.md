@@ -8,17 +8,18 @@ npm ci --prefix win --ignore-scripts
 npm test
 npm run smoke
 npm run smoke:sales
+npm run smoke:assistant
 npm run mac
 npm run windows
 ```
 
 The universal Mac disk image is under `build/`. The x64 Windows setup program is under `win/.build/`. The Mac build uses an ad hoc signature. The Windows build has no publisher signature. See [Windows packaging and manual acceptance checks](../win/README.md). Test both installers, including uninstall and recovery, on their target operating systems before recommending production use.
 
-The icon source is `brand/mark.svg`. Run `node brand/build.mjs` on macOS to regenerate ICNS, ICO and PNG variants. Run `node icons.mjs` to regenerate the local Lucide subset. The font, CSV library and third-party notices are checked in alongside their licenses.
+The icon source is `brand/mark.svg`. Run `node brand/build.mjs` on macOS to regenerate ICNS, ICO and PNG variants. Run `node icons.mjs` to regenerate the local Lucide subset. The font, CSV library and third-party notices are checked in alongside their licenses. The bundled jose dependency can be regenerated with the pinned versions and separate working directory described in [the bundle script](../scripts/bundle-jose.cjs).
 
 ## Publishing a preview
 
-Version 0.2.0 builds **SJ Books Preview** with a separate program name, platform identifiers and data folder. Use a GitHub prerelease with the installers, checksum file, illustrated guide and sample CSV. Leave the latest stable release and its signed update assets unchanged. Never promote this preview as an in-place update for 0.1.0. New backup files use schema 2.
+Versions 0.2.0 and 0.3.0 share the preview data folder. Version 0.3.0 builds **SJ Books Preview** with a separate program name, platform identifiers and data folder. Use a GitHub prerelease with the installers, checksum file, illustrated guide and sample CSV. Leave the latest stable release and its signed update assets unchanged. Never promote this preview as an in-place update for 0.1.0. New backup files use schema 2.
 
 ## Releasing a future compatible update
 

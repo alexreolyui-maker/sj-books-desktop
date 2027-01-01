@@ -6,7 +6,7 @@ body:
     attributes:
       value: |
         [Try the sample invoice](https://alexreolyui-maker.github.io/sj-books-desktop/#challenge) or open the desktop practice company.
-        This report is **public**. Use fictional details only. Never attach a database, real invoice, backup, personal information or login details.
+        This report is **public**. Use fictional details only. Never attach a database, real invoice, backup, personal information, chat contents, API keys or login details.
   - type: dropdown
     id: platform
     attributes:
@@ -30,6 +30,7 @@ body:
         - I tried the cashier or cash receipts
         - I tried a delivery order or conversion to an invoice
         - I tried an import, export or backup
+        - I tried the local guide, ChatGPT or Claude
         - I tried another task
     validations:
       required: true
@@ -44,4 +45,4 @@ body:
     id: version
     attributes:
       label: App version and operating system or browser
-      placeholder: For example, SJ Books 0.2.0 on Windows 11 or Safari on iPhone
+      placeholder: For example, SJ Books 0.3.0 on Windows 11 or Safari on iPhone
