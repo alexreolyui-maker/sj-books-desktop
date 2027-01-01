@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>SJ Books Desktop | Free offline accounting software for Windows and Mac</title>
-  <meta name="description" content="Try a sample invoice, download the SJ Books Desktop beta for Windows or Mac and share feedback. Open-source bookkeeping for one person on one computer.">
+  <meta name="description" content="Try a sample invoice, download the SJ Books Desktop preview for Windows or Mac and share feedback. Open-source bookkeeping for one person on one computer.">
   <meta name="theme-color" content="#faf9ff">
   <meta name="referrer" content="no-referrer">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
@@ -27,23 +27,25 @@
 <body>
 <header class="wrap">
   <a class="brand" href="./"><img src="assets/mark.svg" alt="" width="39" height="39">SJ Books <span>Desktop</span></a>
-  <nav aria-label="Main"><a href="assets/SJ-Books-Quick-Start.pdf">Guide <small>PDF</small></a><a href="https://github.com/alexreolyui-maker/sj-books-desktop">GitHub</a><a class="navcta" href="#downloads">Download</a></nav>
+  <nav aria-label="Main"><a href="assets/SJ-Books-0.2.0-Quick-Start.pdf">Guide <small>PDF</small></a><a href="https://github.com/alexreolyui-maker/sj-books-desktop">GitHub</a><a class="navcta" href="#downloads">Download</a></nav>
 </header>
 <main>
   <div class="hero">
     <div class="wrap split">
       <div>
-        <p class="label"><i></i> Open beta · v0.1.0</p>
+        <p class="label"><i></i> Public preview · v0.2.0</p>
         <h1>Put SJ Books<br> <em>to the test.</em></h1>
-        <p class="lead">Try offline bookkeeping for Windows and Mac. Record a sample invoice and payment and tell us where you get stuck.</p>
-        <div class="actions"><a class="button" href="#challenge">Try an invoice</a><a href="#downloads">Get the beta</a></div>
+        <p class="lead">Run a shop, bill clients or deliver goods? Choose cash sales, invoices and delivery orders in one free, offline app for Windows and Mac.</p>
+        <div class="actions"><a class="button" href="#challenge">Try an invoice</a><a href="#downloads">Get the preview</a></div>
         <p class="fine">Free and open source · No account needed to use the app</p>
       </div>
       <figure>
         <div class="screen"><img id="shot" alt="Overview of Maple Studio’s sample cash balance, expenses and unpaid invoices" src="assets/overview.png" width="1260" height="819" fetchpriority="high"></div>
-        <figcaption><span>Practice company</span><div id="screens" hidden>
+        <figcaption><span>Inside the app</span><div id="screens" hidden>
           <button data-shot="overview" aria-pressed="true">Overview</button>
-          <button data-shot="import-export" aria-pressed="false">Import &amp; export</button>
+          <button data-shot="cashier" aria-pressed="false">Cashier</button>
+          <button data-shot="delivery" aria-pressed="false">Delivery</button>
+          <button data-shot="import-export" aria-pressed="false">Files</button>
         </div></figcaption>
       </figure>
     </div>
@@ -76,31 +78,32 @@
   </section>
   <div class="tint">
     <section class="wrap downloads" id="downloads">
-      <p class="label">Desktop downloads · v0.1.0</p>
-      <h2>Try the beta on your computer</h2>
-      <aside><b>Use sample data only.</b> CSV imports can skip different suppliers’ bills that share a number, skip separate expenses or count a correction twice. Reversing an opening balance after later entries can prevent you from entering a replacement. Books and backups are unencrypted. The beta is for one user and does not sync across devices.</aside>
+      <p class="label">Desktop downloads · v0.2.0</p>
+      <h2>Try the preview on your computer</h2>
+      <aside><b>Use sample data only.</b> SJ Books Preview installs separately from 0.1.0. Books and backups are unencrypted. The preview reads older backups. Keep your originals because 0.1.0 cannot open new backups. <a href="https://github.com/alexreolyui-maker/sj-books-desktop/blob/main/docs/PREVIEW.md">See test results and limitations</a>.</aside>
       <div class="installers">
         <div>
           <h3>Windows</h3><p>Windows 10 or 11 · x64</p>
           <p><b>Unsigned installer.</b> We haven’t run the installer on Windows yet. Windows may warn or block it. Run setup on the PC you want to test.</p>
-          <a class="button" href="https://github.com/alexreolyui-maker/sj-books-desktop/releases/download/v0.1.0/SJ-Books-0.1.0-Windows-x64-Setup.exe">Download for Windows</a>
+          <a class="button" href="https://github.com/alexreolyui-maker/sj-books-desktop/releases/download/v0.2.0/SJ-Books-0.2.0-Windows-x64-Setup.exe">Download for Windows</a>
           <small>EXE · 159 MB</small>
         </div>
         <div>
           <h3>Mac</h3><p>macOS 13 or later · Intel and Apple silicon</p>
-          <p><b>The app lacks Apple notarization.</b> It failed Apple’s distribution check on our test Mac. macOS may block it. Open the DMG and drag SJ Books to Applications.</p>
-          <a class="button" href="https://github.com/alexreolyui-maker/sj-books-desktop/releases/download/v0.1.0/SJ-Books-0.1.0-Mac-Universal.dmg">Download for Mac</a>
+          <p><b>The app lacks Apple notarization.</b> It failed Apple’s distribution check on our test Mac. macOS may block it. Open the DMG and drag SJ Books Preview to Applications.</p>
+          <a class="button" href="https://github.com/alexreolyui-maker/sj-books-desktop/releases/download/v0.2.0/SJ-Books-0.2.0-Mac-Universal.dmg">Download for Mac</a>
           <small>DMG · 220 MB</small>
         </div>
       </div>
-      <p class="fine">Keep system protections on. If you can’t verify a download, stop. <a href="https://github.com/alexreolyui-maker/sj-books-desktop/releases/tag/v0.1.0">Release notes and checksums</a></p>
-      <div class="resources"><a href="assets/SJ-Books-Quick-Start.pdf">Illustrated setup guide · PDF</a><a href="https://github.com/alexreolyui-maker/sj-books-desktop/releases/download/v0.1.0/SJ-Books-Sample.csv">Sample transactions · CSV</a></div>
+      <p class="fine">Keep system protections on. If you can’t verify a download, stop. <a href="https://github.com/alexreolyui-maker/sj-books-desktop/releases/tag/v0.2.0">Release notes and checksums</a></p>
+      <details><summary>How do updates work?</summary><p>This preview is a separate download. It checks GitHub for newer signed releases at launch, on reconnect and every 12 hours while online. You choose when to install and restart. You can disable checks in Settings and keep working offline.</p></details>
+      <div class="resources"><a href="assets/SJ-Books-0.2.0-Quick-Start.pdf">Illustrated setup guide · PDF</a><a href="https://github.com/alexreolyui-maker/sj-books-desktop/releases/download/v0.2.0/SJ-Books-Sample.csv">Sample transactions · CSV</a></div>
     </section>
   </div>
   <section class="wrap feedback" id="feedback">
     <p class="label">Feedback</p><h2>How did the test go?</h2>
-    <p>Where did you hesitate? Tell us what you tried in the browser or on your computer and what would have helped. GitHub issues are public. Use fictional details only and leave out personal information, real records and backups.</p>
-    <a class="button" href="https://github.com/alexreolyui-maker/sj-books-desktop/issues/new?template=feedback.yml&amp;title=%5BBeta%5D+Practice+invoice+feedback">Share feedback on GitHub</a>
+    <p>What would make this work for your business? Tell us what you tried in the browser or on your computer and what would have helped. GitHub issues are public. Use fictional details only and leave out personal information, real records and backups.</p>
+    <a class="button" href="https://github.com/alexreolyui-maker/sj-books-desktop/issues/new?template=feedback.yml">Give feedback on GitHub</a>
     <button id="share" type="button" hidden>Copy demo link</button><div id="shareStatus" role="status" class="fine"></div>
     <p class="fine">A GitHub account is needed to post feedback. <a href="https://github.com/alexreolyui-maker/sj-books-desktop/blob/main/SECURITY.md">Security concerns?</a></p>
   </section>

@@ -72,3 +72,9 @@ footer span{font-weight:710;margin-right:auto}
 @media(max-width:415px){.brand{font-size:16px}.brand img{width:32px;height:32px;margin:0}nav{font-size:.8rem;gap:12px}.navcta{padding:7px 10px}.actions{gap:12px}.button{font-size:.9rem;gap:10px}.row{gap:10px}.row b,.row strong{white-space:nowrap}.invoice .actions{gap:8px}}
 
 #share{margin:10px 16px;padding:10px 12px;min-height:44px}#shareStatus{overflow-wrap:anywhere}.feedback .button{margin-bottom:8px}button[hidden]{display:none}
+
+#screens:not([hidden]){display:flex;flex-wrap:wrap;justify-content:center}
+#screens button{padding:9px 12px;min-height:40px}
+@media(max-width:1160px){figcaption>span{display:none}figcaption{justify-content:center}}
+@media(max-width:415px){#screens button{padding:7px 8px;font-size:.75rem}}
+details p{margin-top:12px;max-width:70ch}
