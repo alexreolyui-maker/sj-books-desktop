@@ -79,7 +79,31 @@ function profile(book) {
   const address = text(book.address, 'Address', 2000);
   const registration = text(book.registration, 'Registration', 200);
   const email = text(book.email, 'Email', 320);
-  return { ...book, id, name, currency, address, registration, email, created, entries: [] };
+  return {
+    ...book,
+    ...require('./workflows').normalize(book),
+    id,
+    name,
+    currency,
+    address,
+    registration,
+    email,
+    created,
+    entries: [],
+  };
+}
+
+// A vendor's invoice number is unique to that vendor. Our own invoices use a
+// single sequence. Preserve the old reference rules for existing books.
+function referenceKey(type, party, reference) {
+  const supplier = type === 'bill' ? party.trim().normalize('NFC').replace(/\s+/g, ' ').toUpperCase() : '';
+  return JSON.stringify([type, supplier, reference.trim().normalize('NFC').toUpperCase()]);
+}
+
+function defaultCategory(type) {
+  if (type === 'income' || type === 'invoice') return 'Sales';
+  if (type === 'expense' || type === 'bill') return 'General expenses';
+  return '';
 }
 
 function lineItems(items, document, amount) {
@@ -111,18 +135,28 @@ function lineItems(items, document, amount) {
 function indexBook(source) {
   const book = profile(source);
   const byId = new Map(),
+    sourceIds = new Set(),
     documents = new Map(),
     references = new Set(),
     reversed = new Set();
   let total = 0,
     opening = '',
+    previousFloor = '',
     firstActivity = '',
     lastOpeningReversal = '';
 
-  function add(input) {
+  function add(input, replay = false) {
     requireThat(input && typeof input === 'object' && !Array.isArray(input), 'Expected a transaction.');
     const id = identifier(input.id, 'Transaction ID');
-    requireThat(!byId.has(id), 'Transaction ID already exists.');
+    requireThat(!byId.has(id) && !sourceIds.has(id), 'Transaction ID already exists.');
+    // External identifiers are opaque text. Keep them distinct from the local
+    // identifiers used by payments and reversals, including after a restore.
+    const sourceId = text(input.sourceId, 'CSV source ID', 200).normalize('NFC');
+    if (sourceId)
+      requireThat(
+        sourceId !== id && !byId.has(sourceId) && !sourceIds.has(sourceId),
+        'CSV source ID already exists.',
+      );
     const type = text(input.type, 'Type', 20, true);
     requireThat(TYPES.has(type), 'Unknown transaction type.');
     const date = day(input.date, 'Date');
@@ -153,12 +187,17 @@ function indexBook(source) {
     requireThat(total <= Number.MAX_SAFE_INTEGER - amount, 'Book total exceeds the exact calculation limit.');
     const description = text(input.description, 'Description', 2000);
     const reference = text(input.reference, 'Reference', 120, document);
-    const refKey = type + ':' + reference.normalize('NFC').toUpperCase();
-    requireThat(!document || !references.has(refKey), 'This ' + type + ' reference is already in use.');
     const due = day(input.due, 'Due date', false);
     requireThat(!due || (document && due >= date), 'Due dates must be on or after the invoice or bill date.');
     const items = lineItems(input.items, document, amount);
     let party = text(input.party, 'Customer or supplier', 200, document);
+    const refKey = document ? referenceKey(type, party, reference) : '';
+    requireThat(
+      !document || !references.has(refKey),
+      type === 'bill'
+        ? 'This bill reference is already in use for this supplier.'
+        : 'This invoice reference is already in use.',
+    );
     let category = text(input.category, 'Category', 120);
     if (target) {
       requireThat(
@@ -168,18 +207,35 @@ function indexBook(source) {
       party = target.party;
       if (undo) category = target.category;
     }
-    if (!category) {
-      if (type === 'income' || type === 'invoice') category = 'Sales';
-      if (type === 'expense' || type === 'bill') category = 'General expenses';
-    }
+    if (!category) category = defaultCategory(type);
     const entry = { id, type, date, party, description, category, amount, reference, due, against, items };
+    if (sourceId) entry.sourceId = sourceId;
+    if (!replay && undo && target.type === 'opening') {
+      requireThat(
+        date === target.date,
+        'Reverse the opening balance on its original date, ' + target.date + '.',
+      );
+    }
     if (type === 'opening') {
       requireThat(!opening, 'An opening balance already exists.');
-      requireThat(date >= lastOpeningReversal, 'The previous opening balance was still active on this date.');
-      requireThat(
-        !firstActivity || date <= firstActivity,
-        'The opening date must be on or before the first transaction.',
-      );
+      // 0.1.0 could reverse an opening after posting intervening transactions.
+      // A replacement on that exact date preserves all earlier report cutoffs
+      // without overlapping the opening that was subsequently reversed.
+      if (firstActivity && lastOpeningReversal > firstActivity) {
+        requireThat(
+          date === lastOpeningReversal,
+          'Use the previous opening reversal date, ' + lastOpeningReversal + ', for this replacement.',
+        );
+      } else {
+        requireThat(
+          date >= lastOpeningReversal,
+          'The previous opening balance was still active on this date.',
+        );
+        requireThat(
+          !firstActivity || date <= firstActivity,
+          'The opening date must be on or before the first transaction.',
+        );
+      }
     } else if (opening) {
       requireThat(date >= opening, 'The transaction cannot precede the opening balance.');
     }
@@ -213,18 +269,27 @@ function indexBook(source) {
       references.add(refKey);
       documents.set(id, { balance: amount, events: [] });
     }
-    if (type === 'opening') opening = date;
-    else if (undo && target.type === 'opening') {
+    // A repaired legacy book can still receive entries for its earlier active period.
+    if (type === 'opening') {
+      opening =
+        firstActivity && firstActivity < date
+          ? previousFloor && previousFloor < firstActivity
+            ? previousFloor
+            : firstActivity
+          : date;
+    } else if (undo && target.type === 'opening') {
+      previousFloor = opening;
       opening = '';
       lastOpeningReversal = date;
     } else if (!firstActivity || firstActivity > date) firstActivity = date;
     if (undo) reversed.add(against);
     total += amount;
+    if (sourceId) sourceIds.add(sourceId);
     byId.set(id, entry);
     book.entries.push(entry);
     return entry;
   }
-  for (const entry of source.entries) add(entry);
+  for (const entry of source.entries) add(entry, true);
   return { book, add, byId };
 }
 
@@ -329,3 +394,4 @@ function report(source, from = '', to = '') {
 }
 
 module.exports = { parseMoney, append, appendMany, createAppender, validate, report };
+module.exports.fields = { day, text, identifier, lineItems, MAX_AMOUNT, referenceKey, defaultCategory };

@@ -1,8 +1,8 @@
 {
   "name": "sj-books",
-  "productName": "SJ Books",
+  "productName": "SJ Books Preview",
   "description": "Private, local bookkeeping for small businesses",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "main": "main.js",
   "author": "SJ Books",
   "license": "MIT"

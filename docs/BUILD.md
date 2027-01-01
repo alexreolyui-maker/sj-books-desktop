@@ -7,6 +7,7 @@ npm ci
 npm ci --prefix win --ignore-scripts
 npm test
 npm run smoke
+npm run smoke:sales
 npm run mac
 npm run windows
 ```
@@ -15,7 +16,11 @@ The universal Mac disk image is under `build/`. The x64 Windows setup program is
 
 The icon source is `brand/mark.svg`. Run `node brand/build.mjs` on macOS to regenerate ICNS, ICO and PNG variants. Run `node icons.mjs` to regenerate the local Lucide subset. The font, CSV library and third-party notices are checked in alongside their licenses.
 
-## Releasing an update
+## Publishing a preview
+
+Version 0.2.0 builds **SJ Books Preview** with a separate program name, platform identifiers and data folder. Use a GitHub prerelease with the installers, checksum file, illustrated guide and sample CSV. Leave the latest stable release and its signed update assets unchanged. Never promote this preview as an in-place update for 0.1.0. New backup files use schema 2.
+
+## Releasing a future compatible update
 
 1. Review the changes, run tests and bump the numeric version in `app/package.json`, the root package and the Windows package. Regenerate the corresponding npm lockfiles. Keep the data format readable by the previous installer in case it needs to start after a failed update.
 2. Build installers from the reviewed checkout. Keep all private keys outside the project. The release signing command accepts an absolute path to the maintainer's Ed25519 private PEM and verifies the result against the public key in the application.

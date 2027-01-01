@@ -74,11 +74,12 @@ test('Preview isolates invalid rows, currency mismatches and duplicates within t
     '2026-01-07,expense,1.01,Shop,,MYR',
   ].join('\n');
   const { rows, valid, invalid, duplicates } = preview(empty(), text);
-  assert.deepEqual([valid, invalid, duplicates], [5, 6, 2]);
+  assert.deepEqual([valid, invalid, duplicates], [5, 7, 1]);
   assert.deepEqual(
     rows.filter((r) => r.duplicate).map((r) => r.line),
-    [4, 6],
+    [4],
   );
+  assert.match(rows[4].issue, /reference has different details/i);
   assert.ok(rows.slice(6, 12).every((r) => r.issue && !r.duplicate));
   assert.equal(rows.at(-1).issue, '');
 });
@@ -112,7 +113,7 @@ test('Transaction export round-trips eligible rows with fresh IDs and rejects re
   for (const [i, row] of result.rows.entries()) {
     const source = book.entries[i];
     assert.notEqual(row.entry.id, source.id);
-    assert.deepEqual({ ...row.entry, id: source.id }, source);
+    assert.deepEqual({ ...row.entry, id: source.id }, { ...source, sourceId: source.id });
   }
   assert.equal(preview(book, text).duplicates, 4);
   const other = { ...empty(), currency: 'USD' };
@@ -139,7 +140,7 @@ test('Formula prefixes and apostrophes escape in spreadsheets and round-trip exa
   assert.equal(row.category, "''Sales");
   const staged = preview(empty(), text).rows[0];
   assert.equal(staged.issue, '');
-  assert.deepEqual({ ...staged.entry, id: 'doc' }, original.entries[0]);
+  assert.deepEqual({ ...staged.entry, id: 'doc' }, { ...original.entries[0], sourceId: 'doc' });
   assert.equal(parse(exportCsv(original, 'journal'))[0].party, "'=SUM(1,1)");
   assert.equal(parse(exportCsv(original, 'outstanding'))[0].reference, "'@D1");
 });

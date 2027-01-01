@@ -64,6 +64,8 @@ test('a clean installation persists the selected business, settings, amounts and
   assert.equal(db.state().books.length, 0);
   assert.equal(db.state().report, null);
   assert.equal(db.state().backed, false);
+  assert.equal(db.state().updates, true);
+  db.set('updates', 'no');
   assert.equal(db.state().updates, false);
   db.set('updates', 'yes');
   const first = create(db, undefined, { start: '1,200.15', date });
@@ -160,6 +162,8 @@ test('stale revisions and concurrent writers cannot overwrite accepted entries o
   assert.throws(() => post(db, first, { ...income, amount: '2.00' }), /changed/i);
   assert.throws(() => db.save(oldRow, oldRow.book), /changed/i);
   assert.equal(db.backed(oldRow).backed, false);
+  assert.equal(db.backed(db.current(auth(current))).backed, true);
+  assert.equal(db.backed(oldRow).backed, true);
   assert.deepEqual(reopen().state().book, current.book);
 });
 
@@ -281,7 +285,7 @@ test('corrupt or unsupported backups, unsafe IDs and invalid linked amounts leav
     'null',
     '{}',
     JSON.stringify(body),
-    JSON.stringify({ ...body, schema: 2 }),
+    JSON.stringify({ ...body, schema: 3 }),
     JSON.stringify({ ...body, format: 'other' }),
   ])
     assert.throws(() => readBackup(bytes));

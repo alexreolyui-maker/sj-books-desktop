@@ -2,7 +2,7 @@
 
 const { randomUUID } = require('node:crypto');
 const Papa = require('./vendor/papaparse.min.js');
-const { createAppender, parseMoney, report } = require('./ledger.js');
+const { createAppender, parseMoney, report, fields } = require('./ledger.js');
 
 const columns = ['date', 'type', 'party', 'description', 'category', 'amount', 'reference', 'due'];
 const extra = ['currency', 'id', 'against', 'items'];
@@ -55,21 +55,74 @@ function readHeader(values) {
   return names;
 }
 
-// For cash transactions a different reference can distinguish two identical
-// purchases. Invoice and bill references must be unique within their type.
+// Compare the business details people can edit, independent of locally
+// assigned IDs. An omitted category must match its normalized ledger default.
 function fingerprint(entry) {
   const key = (s) => (s || '').trim().normalize('NFC').replace(/\s+/g, ' ').toUpperCase();
-  if (entry.type === 'invoice' || entry.type === 'bill') {
-    return JSON.stringify([entry.type, key(entry.reference)]);
-  }
   return JSON.stringify([
     entry.type,
     entry.date,
     entry.amount,
     key(entry.party),
     key(entry.description),
-    key(entry.reference),
+    key(entry.category || fields.defaultCategory(entry.type)),
+    fields.referenceKey(entry.type, entry.party || '', entry.reference || ''),
+    entry.due || '',
+    (entry.items || []).map((item) => [key(item.description), item.qty, item.price]),
   ]);
+}
+
+// Exact repeats are safe to skip. A conflicting source ID or document
+// reference needs review and blocks the whole batch. Distinct IDs let a file
+// represent two otherwise identical purchases without losing either one.
+function duplicateCheck(book) {
+  const ids = new Map(),
+    amounts = new Map(),
+    seen = new Set(),
+    withoutSource = new Set();
+  const saleIds = new Set((book.sales || []).map((sale) => sale.entryId));
+  const saleRefs = new Set();
+  const ref = (entry) => fields.referenceKey(entry.type, entry.party, entry.reference);
+  function remember(entry) {
+    const key = fingerprint(entry);
+    ids.set(entry.id, key);
+    if (entry.sourceId) ids.set(entry.sourceId, key);
+    else withoutSource.add(key);
+    seen.add(key);
+    if (entry.reference) {
+      const id = ref(entry);
+      if (saleIds.has(entry.id)) saleRefs.add(id);
+      if (!amounts.has(id)) amounts.set(id, new Set());
+      amounts.get(id).add(entry.amount);
+    }
+  }
+  for (const entry of book.entries) remember(entry);
+  function matches(entry) {
+    const key = fingerprint(entry);
+    const source = entry.sourceId;
+    if (source && ids.has(source)) {
+      if (ids.get(source) !== key)
+        throw Error('This CSV ID has different details. Check the original entry before importing.');
+      return true;
+    }
+    // A cashier sale is linked to its receipt number. Reusing it for
+    // unrelated income would invalidate the sale when the book is saved.
+    const reference = entry.reference && ref(entry);
+    const uniqueReference = entry.type === 'invoice' || entry.type === 'bill' || saleRefs.has(reference);
+    const comparable = !source || uniqueReference ? seen : withoutSource;
+    if (comparable.has(key)) {
+      if (source) ids.set(source, key);
+      return true;
+    }
+    const previous = reference && amounts.get(reference);
+    if (previous && (uniqueReference || !previous.has(entry.amount))) {
+      throw Error(
+        'This reference has different details. Review the original entry or use a new reference for a distinct transaction.',
+      );
+    }
+    return false;
+  }
+  return { matches, remember };
 }
 
 function preview(book, text) {
@@ -79,8 +132,7 @@ function preview(book, text) {
   if (/[\0\uFFFD]/.test(text)) throw new Error('Save the file as UTF-8 CSV and try again.');
 
   const add = createAppender(book);
-  const ids = new Set(book.entries.map((e) => e.id));
-  const seen = new Set(book.entries.filter((e) => supported.has(e.type)).map(fingerprint));
+  const duplicates = duplicateCheck(book);
   const result = { rows: [], valid: 0, duplicates: 0, invalid: 0 };
   let header,
     fromExport,
@@ -136,15 +188,6 @@ function preview(book, text) {
             'Use income, expense, invoice, bill or opening. Restore a backup for linked entries.',
           );
         }
-        const key = fingerprint(entry);
-        if ((input.id && ids.has(input.id)) || seen.has(key)) {
-          row.duplicate = true;
-          row.issue = 'Possible duplicate in this book or file.';
-          result.duplicates++;
-          return;
-        }
-        // The appender stages validation in memory without editing the active book.
-        // Source IDs are only duplicate hints. New records always get new IDs.
         let items = [];
         if (input.items) {
           try {
@@ -154,9 +197,18 @@ function preview(book, text) {
           }
           if (!Array.isArray(items)) throw new Error('Line items must be an array.');
         }
-        row.entry = add({ ...entry, items });
-        if (input.id) ids.add(input.id);
-        seen.add(key);
+        const sourceId = fields.text(input.id, 'CSV source ID', 200).normalize('NFC');
+        const document = entry.type === 'invoice' || entry.type === 'bill';
+        const candidate = { ...entry, sourceId, items: fields.lineItems(items, document, entry.amount) };
+        if (duplicates.matches(candidate)) {
+          row.duplicate = true;
+          row.issue = 'Possible duplicate in this book or file.';
+          result.duplicates++;
+          return;
+        }
+        // Only validated rows may reserve references or IDs for later rows.
+        row.entry = add(candidate);
+        duplicates.remember(row.entry);
         result.valid++;
       } catch (error) {
         row.issue = error.message || 'Invalid record.';
@@ -173,8 +225,12 @@ function exportCsv(book, kind, from = '', to = '') {
   const data = report(book, from, to);
   const inRange = (e) => (!from || e.date >= from) && (!to || e.date <= to);
   const money = cell(currency);
+  // Keep the same CSV identity across multiple export/import cycles, including
+  // references to an imported document on payments and reversals.
+  const publicId = (entry) => entry.sourceId || entry.id;
   switch (kind) {
-    case 'transactions':
+    case 'transactions': {
+      const ids = new Map(entries.map((entry) => [entry.id, publicId(entry)]));
       return encode(
         [...columns, ...extra],
         entries
@@ -189,11 +245,12 @@ function exportCsv(book, kind, from = '', to = '') {
             cell(e.reference),
             cell(e.due),
             money,
-            cell(e.id),
-            cell(e.against),
+            cell(publicId(e)),
+            cell(ids.get(e.against) || ''),
             e.items?.length ? JSON.stringify(e.items) : '',
           ]),
       );
+    }
     case 'journal': {
       const lookup = new Map(entries.map((e) => [e.id, e]));
       return encode(
@@ -210,7 +267,7 @@ function exportCsv(book, kind, from = '', to = '') {
             cell(e.reference),
             cell(e.party),
             cell(e.description),
-            cell(line.id),
+            cell(publicId(e)),
           ];
         }),
       );
@@ -241,7 +298,7 @@ function exportCsv(book, kind, from = '', to = '') {
             decimal(data.open[e.id]),
             money,
             cell(to),
-            cell(e.id),
+            cell(publicId(e)),
           ]),
       );
     case 'balance':

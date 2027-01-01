@@ -47,6 +47,8 @@ const money = (n) => `<span class="money"><small>${esc(book.currency)}</small> $
 const mark = `<div class="brand"><img src="mark.svg" alt="">SJ Books</div>`;
 const nav = [
   ['home', 'Overview', 'layout-dashboard'],
+  ['cashier', 'Cashier', 'shopping-cart'],
+  ['orders', 'Delivery orders', 'truck'],
   ['entries', 'Transactions', 'arrow-left-right'],
   ['invoice', 'Invoices', 'file-text'],
   ['bill', 'Bills', 'receipt-text'],
@@ -171,10 +173,10 @@ const info = (s, i = 'info') => `<div class="info">${icon(i, 17)}<div>${s}</div>
 function welcome() {
   root.innerHTML = `<section class="welcome"><div class="setup">
     <div class="welcomeMain">${mark}<div class="welcomeBody">
-    <h1>Let’s set up<br>your books.</h1><p>Keep invoices, bills and payments together on this computer. No account required.</p>
+    <h1>Let’s set up<br>your books.</h1><p>Choose the sales tools you need. Test with sample data only. No account required.</p>
     <div class="welcomeActions">${primary('create', 'Set up a business', 'plus')}${btn('demo', 'Try a practice company', 'circle-play')}</div>
     ${btn('restore', 'Restore from a backup', 'archive-restore', 'link')}</div>
-    <span class="footnote">SJ Books Desktop · Beta ${esc(version)}</span></div>
+    <div id="update"></div><span class="footnote">Preview ${esc(version)} · Checks GitHub for updates when online</span></div>
     <div class="setupArt"><div class="artwork">
     <div class="paperBack"></div>
     <div class="paperArt"><div class="spread"><img src="mark.svg" width="40" alt=""><span class="miniTag">PAID</span></div><h3>Invoice</h3>
@@ -188,14 +190,15 @@ function welcome() {
 function setup() {
   modal(
     'Set up a business',
-    `<p class="hint">Create separate books for one business. You can add more from the business menu.</p>
-    ${field('Business name', 'name', '', 'required autofocus maxlength="200" placeholder="Your business or trading name"')}
-    <label>Base currency ${select('currency', currencies, 'MYR')}</label><p class="fine">Each business has one currency. You can’t change it later.</p>
+    `<p class="hint">Create separate books for one business. Use fictional data for this preview.</p>
+    <div class="pair">${field('Business name', 'name', '', 'required autofocus maxlength="200" placeholder="Example Studio"')}
+    <label>Base currency ${select('currency', currencies, 'MYR')}</label></div>${businessOptions()}<p class="fine">Each business has one currency. You can’t change it later.</p>
     <div class="pair">${field('Opening cash & bank', 'start', '', 'inputmode="decimal" placeholder="0.00"')}${field('Opening date', 'date', today().slice(0, 4) + '-01-01', 'required', 'date')}</div>
     <p class="fine">Leave blank to start at zero. Use a date on or before your first transaction.</p>
-    ${info('Single-user beta. Anyone using this computer account can open its books. Keep your own backups.', 'hard-drive')}`,
+    ${info('Preview · This computer account can access all local books. Keep a backup.', 'hard-drive')}`,
     'create',
     btn('close', 'Cancel') + submit('Create business', 'arrow-right'),
+    true,
   );
 }
 function switcher() {
@@ -208,16 +211,26 @@ function switcher() {
   );
 }
 function render() {
-  if (!book) return welcome();
+  if (!book) {
+    welcome();
+    updateBanner();
+    return;
+  }
   const item = nav.find((n) => n[0] === view);
   root.innerHTML = `<div class="layout"><aside>${mark}
   <button class="business" data-do="switcher"><span class="avatar">${esc(book.name[0])}</span><span class="cut">${esc(book.name)}</span>${icon('chevrons-up-down', 15)}</button>
-  <nav>${nav.map(([key, t, i], j) => (j === 0 ? '<h6>Workspace</h6>' : j === 5 ? '<h6>Tools</h6>' : '') + btn('nav:' + key, t, i, view === key ? 'active' : '')).join('')}</nav>
+  <nav>${visibleNav()
+    .map(
+      ([key, t, i], j) =>
+        (j === 0 ? '<h6>Workspace</h6>' : key === 'data' ? '<h6>Tools</h6>' : '') +
+        btn('nav:' + key, t, i, view === key ? 'active' : ''),
+    )
+    .join('')}</nav>
   <div class="spacer"></div>${state.demo ? `<div class="practice"><b>${icon('graduation-cap')} Practice mode</b><p>Sample books for learning.</p>${btn('leave', 'Use my own books', 'arrow-right', 'link')}</div>` : ''}
-  <div class="asideEnd">${icon('hard-drive', 15)} Local only <span>v${esc(version)}</span></div></aside>
+  <div class="asideEnd">${icon('hard-drive', 15)} Preview <span>v${esc(version)}</span></div></aside>
   <main><div class="container">
   <header><div><h1>${item[1]}</h1><p>${headNote()}</p></div><div class="actions">${headAction()}</div></header>
-  <div id="update"></div><div id="content">${{ home: overview, entries: listing, invoice: listing, bill: listing, reports: reports, data: dataTools, learn: tutorial, settings: settings }[view]()}</div>
+  <div id="update"></div><div id="content">${{ home: overview, cashier: salesList, orders: salesList, entries: listing, invoice: listing, bill: listing, reports: reports, data: dataTools, learn: tutorial, settings: settings }[view]()}</div>
   </div></main></div>`;
   if (['entries', 'invoice', 'bill'].includes(view)) fillRows();
   updateBanner();
@@ -225,6 +238,8 @@ function render() {
 function headNote() {
   return {
     home: when(today()) + ' · All transactions · ' + esc(book.currency),
+    cashier: 'Cash sales and itemized receipts · ' + esc(book.currency),
+    orders: 'Delivery slips and linked invoices',
     entries: 'All posted entries, including corrections',
     invoice: 'Track customer sales and payments',
     bill: 'Track supplier bills and payments',
@@ -235,12 +250,22 @@ function headNote() {
   }[view];
 }
 function headAction() {
+  if (view === 'orders') return primary('newOrder', 'New delivery order', 'plus');
+  if (view === 'cashier') return primary('cashSale', 'New cash sale', 'plus');
   if (view === 'home' || view === 'entries')
     return (
       (view === 'home'
-        ? btn('add:invoice', 'New invoice', 'file-text')
+        ? book.features.cashier
+          ? btn('cashSale', 'Cash sale', 'shopping-cart')
+          : book.features.invoices
+            ? btn('add:invoice', 'New invoice', 'file-text')
+            : book.features.deliveries
+              ? btn('newOrder', 'Delivery order', 'truck')
+              : ''
         : btn('export:transactions', 'Export all', 'download')) + primary('choose', 'Add transaction', 'plus')
     );
+  if (view === 'invoice' && !book.features.invoices)
+    return btn('nav:settings', 'Enable invoices', 'settings');
   if (view === 'invoice' || view === 'bill') return primary('add:' + view, 'New ' + view, 'plus');
   if (view === 'reports')
     return btn('pdf:report', 'Save PDF', 'file-down') + primary('export:' + rep, 'Export CSV', 'download');
@@ -361,7 +386,7 @@ function fillRows() {
         .toLowerCase()
         .includes(query.trim().toLowerCase()),
   );
-  $('#count').textContent = list.length + ' records · ' + book.currency;
+  $('#count').textContent = list.length + (list.length === 1 ? ' record · ' : ' records · ') + book.currency;
   $('#rows').innerHTML = list.length
     ? table(list.slice(0, limit), view) +
       (list.length > limit ? `<div class="more">${btn('more', 'Show more', 'chevron-down')}</div>` : '')
@@ -369,7 +394,11 @@ function fillRows() {
         docs ? syms[view] : 'search',
         query || filter ? 'No matching entries' : 'No entries yet',
         query || filter ? 'Try another name or filter.' : 'Add a new entry to get started.',
-        docs ? primary('add:' + view, 'New ' + view, 'plus') : primary('choose', 'Add transaction', 'plus'),
+        view === 'invoice' && !book.features.invoices
+          ? btn('nav:settings', 'Enable invoices', 'settings')
+          : docs
+            ? primary('add:' + view, 'New ' + view, 'plus')
+            : primary('choose', 'Add transaction', 'plus'),
       );
 }
 
@@ -383,7 +412,8 @@ function choose() {
   ];
   modal(
     'Add transaction',
-    `<div class="choices">${choices
+    `<div class="choices">${book.features.cashier ? `<button data-do="cashSale">${tile('shopping-cart')}<div><b>Cash sale</b><p>Sell items and calculate change</p></div>${icon('chevron-right')}</button>` : ''}${choices
+      .filter(([k]) => k !== 'invoice' || book.features.invoices)
       .filter(
         ([k]) =>
           k !== 'opening' || !book.entries.some((e) => e.type === 'opening' && !R.reversed.includes(e.id)),
@@ -402,15 +432,22 @@ function itemRow(item = {}) {
 }
 function changeTotal() {
   if (!$('#lineTotal')) return;
+  delete $('#lineTotal').dataset.cents;
+  if ($('#changeDue')) $('#changeDue').textContent = '—';
   let total = 0n;
   for (const r of el('.itemRow')) {
     const q = r.querySelector('[name=qty]').value,
-      p = r.querySelector('[name=price]').value.trim().replaceAll(',', '');
+      value = r.querySelector('[name=price]').value.trim(),
+      p = value.replaceAll(',', '');
+    if (value.includes(',') && !/^\d{1,3}(,\d{3})+(\.\d{0,2})?$/.test(value))
+      return ($('#lineTotal').textContent = 'Check amounts');
     if (!/^\d{1,15}$/.test(q) || !/^(\d{0,12})(\.\d{0,2})?$/.test(p))
       return ($('#lineTotal').textContent = 'Check amounts');
     const [a, b = ''] = p.split('.');
     total += BigInt(q) * BigInt(a + b.padEnd(2, '0'));
   }
+  if (total <= 99999999999999n) $('#lineTotal').dataset.cents = String(total);
+  refreshChange(total);
   $('#lineTotal').textContent =
     total > 99999999999999n ? 'Amount too large' : book.currency + ' ' + number(Number(total));
 }
@@ -434,7 +471,11 @@ function edit(type, target = null, practice = false) {
       .filter(Boolean)
       .map((x) => `<option value="${esc(x)}"></option>`)
       .join('')}</datalist>`;
-  const start = target && target.date > today() ? target.date : today();
+  const undoOpening = rev && target.type === 'opening';
+  const openingIds = new Set(book.entries.filter((e) => e.type === 'opening').map((e) => e.id));
+  const priorDate =
+    opening && book.entries.findLast((e) => e.type === 'reversal' && openingIds.has(e.against))?.date;
+  const start = priorDate || (undoOpening || (target && target.date > today()) ? target.date : today());
   modal(
     rev ? 'Reverse entry' : paid ? 'Record payment' : opening ? 'Opening balance' : 'New ' + type,
     `
@@ -450,7 +491,7 @@ function edit(type, target = null, practice = false) {
   )}`
       : ''
   }
-  <div class="pair">${field(doc ? (sale ? 'Invoice date' : 'Bill date') : 'Date', 'date', start, `required ${linked ? 'min="' + target.date + '"' : ''}`, 'date')}
+  <div class="pair">${field(doc ? (sale ? 'Invoice date' : 'Bill date') : 'Date', 'date', start, `required ${undoOpening ? 'readonly' : linked ? 'min="' + target.date + '"' : ''}`, 'date')}
   ${doc ? field('Due date', 'due', today(30), '', 'date') : rev ? '' : field('Amount (' + book.currency + ')', 'amount', paid ? number(R.open[target.id], false) : '', 'required inputmode="decimal" placeholder="0.00" maxlength="32"')}</div>
   ${
     doc
@@ -460,7 +501,7 @@ function edit(type, target = null, practice = false) {
   }
   ${!linked && !opening ? field('Category', 'category', sale ? 'Sales' : 'General expenses', 'list="categories" maxlength="120"') + suggestions('categories', entries.map((e) => e.category).concat(sale ? ['Sales', 'Services', 'Other income'] : ['Supplies', 'Rent', 'Travel', 'Marketing', 'Utilities', 'General expenses'])) : ''}
   ${field(rev ? 'Reason for reversal' : 'Notes', 'description', opening ? 'Opening balance' : '', rev ? 'required autofocus maxlength="2000"' : 'placeholder="Optional" maxlength="2000"')}
-  ${rev ? info('This adds an opposite entry. Both records remain in your history.', 'rotate-ccw') : `<p class="fine">Posts immediately to ${esc(book.name)}. To correct it, reverse the entry.</p>`}`,
+  ${rev ? info(undoOpening ? 'This reverses the opening on its original date. Then use Add transaction → Opening balance to enter a replacement.' : 'This adds an opposite entry. Both records remain in your history.', 'rotate-ccw') : `<p class="fine">Posts immediately to ${esc(book.name)}. To correct it, reverse the entry.</p>`}`,
     'entry',
     btn('close', 'Cancel') +
       submit(rev ? 'Reverse entry' : paid ? 'Record payment' : doc ? 'Save ' + type : 'Save entry'),
@@ -474,19 +515,24 @@ function detail(e) {
   const doc = ['invoice', 'bill'].includes(e.type);
   const link = book.entries.find((x) => x.id === e.against);
   const related = book.entries.filter((x) => x.against === e.id);
-  const lines = e.items.length
-    ? e.items
-    : [{ description: e.description || e.category, qty: 1, price: e.amount }];
+  const sale = book.sales.find((s) => s.entryId === e.id);
+  const delivery = book.orders.find((o) => o.invoiceId === e.id);
+  const title = sale ? 'Cash receipt' : nouns[e.type];
+  const lines = sale
+    ? sale.items
+    : e.items.length
+      ? e.items
+      : [{ description: e.description || e.category, qty: 1, price: e.amount }];
   const h = `<article id="document">
-  <div class="spread docHeading"><div><h2>${esc(book.name)}</h2><p class="multiline">${esc([book.registration, book.address, book.email].filter(Boolean).join('\n'))}</p></div><div class="right"><h2>${nouns[e.type]}</h2>${esc(e.reference)}<p>${when(e.date)}</p>${status(e)}</div></div>
+  <div class="spread docHeading"><div><h2>${esc(book.name)}</h2><p class="multiline">${esc([book.registration, book.address, book.email].filter(Boolean).join('\n'))}</p></div><div class="right"><h2>${title}</h2>${esc(e.reference)}<p>${when(e.date)}</p>${status(e)}</div></div>
   <div class="spread address"><div>${e.party ? `<small>${e.type === 'invoice' ? 'Bill to' : e.type === 'bill' ? 'Supplier' : 'Contact'}</small><h3>${esc(e.party)}</h3>` : ''}</div>${e.due ? `<div class="right"><small>Due date</small><b>${when(e.due)}</b></div>` : ''}</div>
   <table><thead><tr><th>Description</th><th class="num">Qty</th><th class="num">Price</th><th class="num">Total</th></tr></thead>
   <tbody>${lines.map((l) => `<tr><td>${esc(l.description || nouns[e.type])}</td><td class="num">${l.qty}</td><td class="num">${number(l.price)}</td><td class="num">${number(l.price * l.qty)}</td></tr>`).join('')}</tbody></table>
-  <div class="docTotal"><div class="spread">Total ${money(e.amount)}</div>${doc && !rev ? `<div class="spread">Paid ${money(e.amount - R.open[e.id])}</div><div class="spread strong">Balance due ${money(R.open[e.id])}</div>` : ''}</div>
-  ${e.items.length && e.description ? `<p>${esc(e.description)}</p>` : ''}${link ? `<p>Linked to ${esc(link.reference || nouns[link.type])} · ${when(link.date)}</p>` : ''}</article>`;
+  <div class="docTotal"><div class="spread">Total ${money(e.amount)}</div>${sale ? `<div class="spread">Cash received ${money(sale.tendered)}</div><div class="spread strong">Change ${money(sale.tendered - e.amount)}</div>` : ''}${doc && !rev ? `<div class="spread">Paid ${money(e.amount - R.open[e.id])}</div><div class="spread strong">Balance due ${money(R.open[e.id])}</div>` : ''}</div>
+  ${delivery ? `<p>Delivery order · ${esc(delivery.reference)}</p>` : ''}${e.items.length && e.description ? `<p>${esc(e.description)}</p>` : ''}${link ? `<p>Linked to ${esc(link.reference || nouns[link.type])} · ${when(link.date)}</p>` : ''}</article>`;
   const rel = [...(link ? [link] : []), ...related];
   modal(
-    nouns[e.type] + ' details',
+    sale ? 'Cash receipt' : title + ' details',
     h +
       (rel.length
         ? `<h4>Related entries</h4>${rel.map((r) => btn('detail:' + r.id, esc(r.reference || nouns[r.type]) + ' · ' + when(r.date) + ' · ' + number(r.amount), 'chevron-right', 'link')).join(' ')}`
@@ -495,6 +541,7 @@ function detail(e) {
     (!rev && e.type !== 'reversal' ? btn('reverse:' + e.id, 'Reverse', 'rotate-ccw', 'link danger') : '') +
       '<span class="spacer"></span>' +
       btn('pdf:' + e.id, 'Save PDF', 'download') +
+      (sale && book.features.cashier ? primary('cashSale', 'Next sale', 'plus') : '') +
       (R.open[e.id] > 0 ? primary('pay:' + e.id, 'Record payment', 'check') : ''),
     true,
   );
@@ -594,7 +641,7 @@ function preview(p) {
   modal(
     'Review CSV import',
     `<p>${esc(p.filename)} → <b>${esc(book.name)}</b> · ${esc(book.currency)}</p>
-  <div class="summary"><b>${p.valid} ready</b><b>${p.duplicates} duplicates</b><b class="${p.invalid ? 'red' : ''}">${p.invalid} invalid</b></div>
+  <div class="summary"><b>${p.valid} ready</b><b>${p.duplicates} ${p.duplicates === 1 ? 'duplicate' : 'duplicates'}</b><b class="${p.invalid ? 'red' : ''}">${p.invalid} invalid</b></div>
   <div class="preview"><table><thead><tr><th>Row</th><th>Type & date</th><th>Contact</th><th class="num">Amount</th><th>Check</th></tr></thead><tbody>
   ${p.rows.map(({ entry: e, line, issue, duplicate }) => `<tr><td>${line}</td><td>${esc(e?.type)}<small>${esc(e?.date)}</small></td><td>${esc(e?.party)}<small>${esc(e?.reference)}</small></td><td class="num">${Number.isSafeInteger(e?.amount) ? number(e.amount) : '—'}</td><td class="${issue && !duplicate ? 'red' : ''}">${esc(duplicate ? 'Skip duplicate' : issue || 'Ready')}</td></tr>`).join('')}</tbody></table></div>
   ${info(p.invalid ? 'Fix invalid rows in the original spreadsheet and choose the file again. No rows have been posted.' : 'Duplicates will be skipped. Import posts the remaining rows immediately.')}`,
@@ -602,7 +649,7 @@ function preview(p) {
     btn('close', 'Cancel') +
       (p.invalid || !p.valid
         ? btn('preview', 'Choose CSV', 'upload')
-        : primary('apply', 'Import ' + p.valid + ' entries', 'check')),
+        : primary('apply', 'Import ' + p.valid + (p.valid === 1 ? ' entry' : ' entries'), 'check')),
     true,
   );
   modalData = p;
@@ -613,7 +660,7 @@ const lessons = [
     'building-2',
     'Set up your books',
     'Start with a name and one currency.',
-    'Choose your business name in the sidebar, then Add business. Set the opening cash and bank total before your first entry. Use Settings for the address and registration number that appear on invoices.',
+    'Choose your business name in the sidebar, then Add business. Pick a type and adjust the suggested sales tools. Set the opening cash and bank total before your first entry. Use Settings for the address and registration number that appear on invoices.',
     'Set up a business',
     'create',
   ],
@@ -661,7 +708,7 @@ const lessons = [
     'file-spreadsheet',
     'Bring in a spreadsheet',
     'Use the sample CSV to match the columns.',
-    'Replace the example rows with your own. Use YYYY-MM-DD dates and positive amounts such as 125.50. Save a comma-separated UTF-8 file. Choose CSV, check the business and amounts, and fix invalid rows before importing. Existing matches are skipped.',
+    'Use fictional rows. Give identical purchases different IDs. A conflicting ID or reference can block import. Use YYYY-MM-DD dates and positive amounts such as 125.50. Save a comma-separated UTF-8 file. Choose CSV, check the business and amounts, and fix invalid rows before importing. Existing matches are skipped.',
     'Open import tools',
     'nav:data',
   ],
@@ -672,6 +719,22 @@ const lessons = [
     'Choose Back up now in Import & export. Keep the .sjbooks file in secure storage. On the other computer, select Restore and review its name and entry count. It opens as a new copy. Changes on the two computers do not sync.',
     'Open backup tools',
     'nav:data',
+  ],
+  [
+    'shopping-cart',
+    'Take a cash sale',
+    'Give the correct change.',
+    'In Settings, turn on Cashier and save. Choose Cashier → New cash sale. Sell two mugs for 12.50 each. Enter 30.00 received and check for 5.00 change. Complete the sale and save the receipt as a PDF. Income increases by 25.00.',
+    'Choose sales tools',
+    'nav:settings',
+  ],
+  [
+    'truck',
+    'Deliver before billing',
+    'Keep the delivery separate from the sale.',
+    'Enable Delivery orders and Invoices in Settings. Open Delivery orders, add a customer and items, then save the delivery slip. The slip hides prices. Use Create invoice to record the sale once. Collect payment from the invoice.',
+    'Choose sales tools',
+    'nav:settings',
   ],
 ];
 function tutorial() {
@@ -685,20 +748,28 @@ function tutorial() {
 function settings() {
   return `<div class="grid settings"><section class="card"><h3>Business profile</h3><p>These details appear on your documents.</p>
   <form id="profile">${field('Business name', 'name', book.name, 'required maxlength="200"')}${field('Registration number', 'registration', book.registration, 'maxlength="200"')}${field('Contact email', 'email', book.email, 'maxlength="320"', 'email')}
-  <label>Business address<textarea name="address" maxlength="2000" rows="3">${esc(book.address)}</textarea></label><p class="fine">Base currency · ${esc(book.currency)}</p>${submit('Save details')}</form></section>
-  <div><section class="card"><h3>SJ Books Desktop</h3><p>Beta · v${esc(version)} · MIT license</p>
-  <label class="check"><input type="checkbox" name="auto" ${state.updates ? 'checked' : ''}> Check GitHub for updates on launch</label><p class="fine">Check for signed app updates online. Your books stay on this computer. You choose when to install.</p>
+  <label>Business address<textarea name="address" maxlength="2000" rows="3">${esc(book.address)}</textarea></label><p class="fine">Base currency · ${esc(book.currency)}</p>${businessOptions(book)}${submit('Save details')}</form></section>
+  <div><section class="card"><h3>SJ Books Desktop</h3><p>Preview · v${esc(version)} · MIT license</p>
+  <label class="check"><input type="checkbox" name="auto" ${state.updates ? 'checked' : ''}> Check GitHub for updates automatically</label><p class="fine">When online, check for newer signed releases at launch, on reconnect and every 12 hours. Your books stay here. You choose when to install and restart.</p>
   <div class="actions">${btn('check', 'Check for updates', 'rotate-ccw')}${btn('source', 'GitHub', 'external-link', 'link')}</div><p id="updateStatus" role="status"></p></section>
+  <section class="card"><h3>Help improve SJ Books</h3><p>Share what worked and where you got stuck. Feedback is public on GitHub. Leave out personal information, company records and backups.</p>${btn('feedback', 'Share feedback', 'external-link')}</section>
   <section class="card"><h3>Local data</h3><p>One computer account can access all businesses here. Data is stored locally without app-level encryption. Keep a backup in a secure location.</p>${btn('backup', 'Back up this business', 'database-backup')}</section></div></div>`;
 }
 function updateBanner() {
   const n = $('#update');
+  if (n && !book) {
+    n.innerHTML = available ? btn('upgrade', 'Review update to v' + esc(available), 'download', 'link') : '';
+    return;
+  }
   if (n)
     n.innerHTML = available
       ? `<div class="welcomeTip">${icon('download')}<b>Version ${esc(available)} is available.</b><span class="spacer"></span>${btn('upgrade', 'Review update')}</div>`
       : '';
 }
+let checking = false;
 async function check(auto = false) {
+  if (checking || (auto && !navigator.onLine)) return;
+  checking = true;
   const note = $('#updateStatus');
   if (note) note.textContent = 'Checking GitHub…';
   try {
@@ -707,8 +778,10 @@ async function check(auto = false) {
     updateBanner();
     if (note) note.textContent = available ? 'Update available.' : 'You have the latest version.';
   } catch (e) {
-    if (note) note.textContent = e.message;
+    if (note) note.textContent = navigator.onLine ? e.message : 'Offline. You can keep working.';
     else if (!auto) throw e;
+  } finally {
+    checking = false;
   }
 }
 async function exportPDF(key) {
@@ -718,7 +791,12 @@ async function exportPDF(key) {
   try {
     await document.fonts.ready;
     const f = await call('pdf', {
-      label: key === 'report' ? rep : book.entries.find((e) => e.id === key)?.reference || 'entry',
+      label:
+        key === 'report'
+          ? rep
+          : book.entries.find((e) => e.id === key)?.reference ||
+            book.orders.find((o) => o.id === key)?.reference ||
+            'entry',
     });
     if (f) toast('Saved ' + f);
   } finally {
@@ -728,7 +806,44 @@ async function exportPDF(key) {
 async function act(node) {
   const [k, arg] = node.dataset.do.split(':');
   const target = book?.entries.find((x) => x.id === arg);
+  const order = book?.orders.find((o) => o.id === arg);
   switch (k) {
+    case 'cashSale':
+      salesForm(true);
+      break;
+    case 'newOrder':
+      salesForm(false);
+      break;
+    case 'order':
+      orderDetail(order);
+      break;
+    case 'invoiceOrder':
+      invoiceOrder(order);
+      break;
+    case 'voidOrder':
+      modal(
+        'Cancel delivery?',
+        `<p>Cancel ${esc(order.reference)} for ${esc(order.party)}? The order will remain in your history and cannot be invoiced.</p>`,
+        '',
+        btn('order:' + arg, 'Keep order') + primary('confirmVoid:' + arg, 'Cancel order'),
+      );
+      break;
+    case 'confirmVoid':
+      set(await call('cancelDelivery', { orderId: arg }));
+      go('orders');
+      toast('Delivery cancelled.');
+      break;
+    case 'exactCash': {
+      const cents = $('#lineTotal').dataset.cents;
+      if (!cents || cents === '0') throw Error('Enter the items and prices first.');
+      $('dialog [name=tendered]').value = number(Number(cents), false);
+      changeTotal();
+      break;
+    }
+    case 'salesMore':
+      limit += 100;
+      render();
+      break;
     case 'nav':
       go(arg);
       break;
@@ -788,6 +903,11 @@ async function act(node) {
       break;
     case 'practiceInvoice':
       if (!state.demo) start(await call('demo'));
+      if (!book.features.invoices) {
+        go('settings');
+        toast('Turn on Invoices and save, then return to Tutorials.');
+        break;
+      }
       edit('invoice', null, true);
       break;
     case 'openReport':
@@ -805,8 +925,9 @@ async function act(node) {
       period = R;
       render();
       break;
+    case 'feedback':
     case 'source':
-      await call('source');
+      await call(k);
       break;
     case 'check':
       await check();
@@ -841,7 +962,7 @@ async function act(node) {
       if (b) {
         modal(
           'Restore backup?',
-          `<h3>${esc(b.name)}</h3><p>${b.count} entries · ${esc(b.currency)}</p>${info('This creates a separate business. No existing records will be replaced.')}`,
+          `<h3>${esc(b.name)}</h3><p>${b.count} entries · ${b.orders} delivery orders · ${b.sales} cash sales · ${esc(b.currency)}</p>${info('This creates a separate business. No existing records will be replaced.')}`,
           '',
           btn('close', 'Cancel') + primary('confirmRestore', 'Restore copy', 'archive-restore'),
         );
@@ -876,7 +997,7 @@ async function act(node) {
       const n = modalData.valid;
       set(await call('import', { token: modalData.token }));
       go('entries');
-      toast('Imported ' + n + ' entries.');
+      toast('Imported ' + n + (n === 1 ? ' entry.' : ' entries.'));
       break;
     }
   }
@@ -884,12 +1005,17 @@ async function act(node) {
 async function form(f) {
   const data = Object.fromEntries(new FormData(f));
   switch (f.id) {
+    case 'checkout':
+    case 'delivery':
+    case 'invoiceOrder':
+      await saveSalesForm(f, data);
+      break;
     case 'create':
-      start(await call('new', data));
+      start(await call('new', profileFields(f, data)));
       toast('Your books are ready.');
       break;
     case 'profile':
-      set(await call('profile', { profile: data }));
+      set(await call('profile', { profile: profileFields(f, data) }));
       render();
       toast('Business details saved.');
       break;
@@ -955,7 +1081,15 @@ document.addEventListener('input', (e) => {
     limit = 60;
     fillRows();
   }
-  if (e.target.closest('.itemRow')) changeTotal();
+  if (e.target.id === 'saleQuery') {
+    query = e.target.value;
+    limit = 60;
+    const pos = e.target.selectionStart;
+    $('#content').innerHTML = salesList();
+    $('#saleQuery').focus();
+    $('#saleQuery').setSelectionRange(pos, pos);
+  }
+  if (e.target.closest('.itemRow') || e.target.name === 'tendered') changeTotal();
 });
 document.addEventListener('change', (e) => {
   if (e.target.name === 'filter') {
@@ -966,6 +1100,7 @@ document.addEventListener('change', (e) => {
   if (e.target.name === 'auto')
     runTask(async () => {
       state.updates = await call('auto', { on: e.target.checked });
+      if (state.updates) check(true);
       toast('Update preference saved.');
     });
 });
@@ -977,7 +1112,12 @@ dialog.addEventListener('cancel', (e) => {
   try {
     set(await call('init'));
     render();
-    if (state.updates) check(true);
+    const checkWhenOnline = () => {
+      if (state.updates) check(true);
+    };
+    window.addEventListener('online', checkWhenOnline);
+    setInterval(checkWhenOnline, 12 * 60 * 60 * 1000);
+    checkWhenOnline();
   } catch (e) {
     root.innerHTML = `<div class="empty"><h2>Could not open SJ Books</h2><p>${esc(e.message)}</p></div>`;
   }

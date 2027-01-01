@@ -130,7 +130,7 @@ const [dir] = await packager({
   tmpdir: path.resolve(output, 'tmp'),
   platform: 'win32',
   arch: 'x64',
-  name: 'SJ Books',
+  name: 'SJ Books Preview',
   appVersion: version,
   electronVersion: electron,
   electronZipDir: path.resolve(output),
@@ -142,7 +142,7 @@ const [dir] = await packager({
   prune: false,
   ignore: [/(^|\/)\.DS_Store$/],
 });
-const exe = path.join(dir, 'SJ Books.exe');
+const exe = path.join(dir, 'SJ Books Preview.exe');
 const archive = path.join(dir, 'resources', 'app.asar');
 const F = FuseV1Options;
 const fuses = {

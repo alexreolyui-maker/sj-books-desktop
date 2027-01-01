@@ -1,5 +1,4 @@
 'use strict';
-const { app, BrowserWindow, Menu, dialog, ipcMain, shell } = require('electron');
 const { pathToFileURL } = require('node:url');
 const { join, basename, extname } = require('node:path');
 const fs = require('node:fs/promises');
@@ -8,15 +7,21 @@ const { Store, makeBackup, readBackup, newBook, day } = require('./store');
 const { report } = require('./ledger');
 const csv = require('./csv');
 
+function fileStem(name) {
+  const safe = name.replace(/[^a-zA-Z0-9_-]/g, '_').slice(0, 100) || 'SJ-Books';
+  return /^(CON|PRN|AUX|NUL|COM[1-9]|LPT[1-9])$/i.test(safe) ? 'SJ-' + safe : safe;
+}
+
 module.exports = function start(updater) {
-  if (process.platform === 'win32') app.setAppUserModelId('com.sjbooks.desktop');
+  const { app, BrowserWindow, Menu, dialog, ipcMain, shell } = require('electron');
+  if (process.platform === 'win32') app.setAppUserModelId('com.sjbooks.desktop.preview');
   let win,
     store,
     restore,
     installPending = false;
   const local = join(__dirname, 'index.html');
   const save = async (name, type, ext, content) => {
-    const safe = name.replace(/[^a-zA-Z0-9_-]/g, '_').slice(0, 100);
+    const safe = fileStem(name);
     const answer = await dialog.showSaveDialog(win, {
       title: 'Save ' + type,
       defaultPath: join(app.getPath('documents'), safe + '.' + ext),
@@ -66,6 +71,14 @@ module.exports = function start(updater) {
         return store.update(data);
       case 'post':
         return store.post(data);
+      case 'delivery':
+        return store.delivery(data);
+      case 'cancelDelivery':
+        return store.cancelDelivery(data);
+      case 'convertDelivery':
+        return store.convertDelivery(data);
+      case 'checkout':
+        return store.checkout(data);
       case 'report':
         return report(store.current(data).book, data.from, data.to);
       case 'template':
@@ -106,7 +119,15 @@ module.exports = function start(updater) {
         if (!f) return null;
         const b = readBackup(f.text);
         restore = { book: b, token: randomUUID() };
-        return { name: b.name, count: b.entries.length, currency: b.currency, token: restore.token };
+        return {
+          name: b.name,
+          count: b.entries.length,
+          currency: b.currency,
+          token: restore.token,
+          orders: b.orders.length,
+          sales: b.sales.length,
+          demo: b.demo,
+        };
       }
       case 'restore': {
         if (!restore || restore.token !== data.token) throw Error('Choose your backup again.');
@@ -132,6 +153,10 @@ module.exports = function start(updater) {
         }
         return true;
       }
+      case 'feedback':
+        return shell.openExternal(
+          'https://github.com/alexreolyui-maker/sj-books-desktop/issues/new?template=feedback.yml',
+        );
       case 'source':
         return shell.openExternal('https://github.com/alexreolyui-maker/sj-books-desktop');
       default:
@@ -140,7 +165,7 @@ module.exports = function start(updater) {
   }
   function createWindow() {
     win = new BrowserWindow({
-      title: 'SJ Books',
+      title: 'SJ Books Preview',
       width: 1240,
       height: 838,
       minWidth: 940,
@@ -225,3 +250,4 @@ module.exports = function start(updater) {
   app.on('will-quit', () => store?.close());
   app.on('window-all-closed', () => app.quit());
 };
+module.exports.fileStem = fileStem;

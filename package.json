@@ -1,6 +1,6 @@
 {
   "name": "sj-books-desktop",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
   "description": "Offline bookkeeping for independent small businesses",
   "license": "MIT",
@@ -8,6 +8,7 @@
     "start": "electron app",
     "test": "node --test *.test.js",
     "smoke": "node smoke.cjs",
+    "smoke:sales": "node sales-smoke.cjs",
     "mac": "node package-mac.mjs",
     "windows": "npm run --prefix win build",
     "release:sign": "node release.mjs"

@@ -1,6 +1,6 @@
 name: Try SJ Books and send feedback
 description: Tell us what worked and where you got stuck using fictional data.
-title: "[Beta] Practice invoice feedback"
+title: "[Preview] Tester feedback"
 body:
   - type: markdown
     attributes:
@@ -21,11 +21,15 @@ body:
   - type: dropdown
     id: result
     attributes:
-      label: What happened with the MYR 350 practice invoice?
+      label: Which task did you try?
       options:
         - I saw MYR 200 due after a MYR 150 payment
         - I saw a different balance
         - I got stuck before the payment
+        - I tried business setup or settings
+        - I tried the cashier or cash receipts
+        - I tried a delivery order or conversion to an invoice
+        - I tried an import, export or backup
         - I tried another task
     validations:
       required: true
@@ -40,4 +44,4 @@ body:
     id: version
     attributes:
       label: App version and operating system or browser
-      placeholder: For example, SJ Books 0.1.0 on Windows 11 or Safari on iPhone
+      placeholder: For example, SJ Books 0.2.0 on Windows 11 or Safari on iPhone

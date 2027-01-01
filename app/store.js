@@ -3,6 +3,7 @@ const { DatabaseSync } = require('node:sqlite');
 const { randomUUID, createHash } = require('node:crypto');
 const ledger = require('./ledger');
 const csv = require('./csv');
+const { normalize, fromItems, pendingOrder, requireFeature } = require('./workflows');
 const day = (d = new Date()) =>
   [d.getFullYear(), String(d.getMonth() + 1).padStart(2, '0'), String(d.getDate()).padStart(2, '0')].join(
     '-',
@@ -10,7 +11,9 @@ const day = (d = new Date()) =>
 const iso = () => new Date().toISOString();
 const digest = (obj) => createHash('sha256').update(JSON.stringify(obj)).digest('hex');
 function makeBackup(book) {
-  const data = { format: 'SJ Books Desktop', schema: 1, saved: iso(), book: ledger.validate(book) };
+  // Older readers ignore additional fields and could silently drop delivery
+  // orders and receipt details. Make them reject the new format instead.
+  const data = { format: 'SJ Books Desktop', schema: 2, saved: iso(), book: ledger.validate(book) };
   return JSON.stringify({ ...data, sha256: digest(data) });
 }
 function readBackup(str) {
@@ -20,15 +23,46 @@ function readBackup(str) {
   } catch {
     throw Error('This file is not a valid SJ Books backup.');
   }
-  if (data?.format !== 'SJ Books Desktop' || data.schema !== 1)
-    throw Error('Choose a version 1 SJ Books Desktop backup.');
+  if (data?.format !== 'SJ Books Desktop' || ![1, 2].includes(data.schema))
+    throw Error('Choose a version 1 or 2 SJ Books Desktop backup.');
   const { sha256, ...body } = data;
   if (sha256 !== digest(body)) throw Error('Backup check failed. Please use an intact copy.');
-  const { id, name, currency, address, registration, email, created, entries } = data.book;
-  return ledger.validate({ id, name, currency, address, registration, email, created, entries });
+  if (!data.book || !Array.isArray(data.book.entries)) throw Error('Invalid backup contents.');
+  const {
+    id,
+    name,
+    currency,
+    address,
+    registration,
+    email,
+    created,
+    entries,
+    businessType,
+    features,
+    orders,
+    sales,
+    demo,
+  } = data.book;
+  if (data.schema === 2 && [businessType, features, orders, sales, demo].includes(undefined))
+    throw Error('This backup is missing business information.');
+  return ledger.validate({
+    id,
+    name,
+    currency,
+    address,
+    registration,
+    email,
+    created,
+    entries,
+    businessType,
+    features,
+    orders,
+    sales,
+    demo,
+  });
 }
 function newBook(p) {
-  const { name, currency, address, registration, email } = p;
+  const { name, currency, address, registration, email, businessType, features } = p;
   let b = ledger.validate({
     id: randomUUID(),
     name,
@@ -36,6 +70,8 @@ function newBook(p) {
     address,
     registration,
     email,
+    businessType,
+    features,
     created: iso(),
     entries: [],
   });
@@ -123,7 +159,12 @@ class Store {
   active() {
     const row = this.db.prepare('SELECT * FROM books WHERE id=?').get(this.pref('active') || '');
     if (!row) return null;
-    return { ...row, book: JSON.parse(row.payload) };
+    // Version 1 kept the practice flag only in SQLite. Use that authoritative
+    // flag and add defaults on read without changing the stored revision.
+    const book = JSON.parse(row.payload);
+    if (book?.id !== row.id || !Array.isArray(book.entries)) throw Error('Invalid stored book.');
+    Object.assign(book, normalize({ ...book, demo: !!row.demo }));
+    return { ...row, book };
   }
   current(data) {
     const r = this.active();
@@ -141,12 +182,12 @@ class Store {
       demo: !!a?.demo,
       backup: a?.backup,
       backed: !!a && a.rev === a.backrev,
-      updates: this.pref('updates') === 'yes',
+      updates: this.pref('updates') !== 'no',
       report: a ? ledger.report(a.book) : null,
     };
   }
   insert(book, demo = false) {
-    const b = ledger.validate(book),
+    const b = ledger.validate({ ...book, demo }),
       payload = JSON.stringify(b);
     if (Buffer.byteLength(payload) > 48 * 1024 * 1024)
       throw Error('This book exceeds the 48 MiB limit for this edition.');
@@ -181,7 +222,7 @@ class Store {
     let name = book.name,
       i = 1;
     while (names.has(name.toUpperCase())) name = book.name.slice(0, 176) + ' (restored ' + i++ + ')';
-    return this.insert({ ...book, id: randomUUID(), name });
+    return this.insert({ ...book, id: randomUUID(), name }, book.demo);
   }
   demo() {
     const r = this.db.prepare('SELECT id FROM books WHERE demo=1').get();
@@ -192,11 +233,21 @@ class Store {
   }
   select(id) {
     if (!this.db.prepare('SELECT id FROM books WHERE id=?').get(id)) throw Error('Business not found.');
-    this.set('active', id);
-    this.pending = null;
-    return this.state();
+    // A damaged payload must not replace the last usable startup selection.
+    this.db.exec('BEGIN IMMEDIATE');
+    try {
+      this.set('active', id);
+      const selected = this.state();
+      this.db.exec('COMMIT');
+      this.pending = null;
+      return selected;
+    } catch (e) {
+      this.db.exec('ROLLBACK');
+      throw e;
+    }
   }
   save(row, b) {
+    if (b.id !== row.id || b.demo !== !!row.demo) throw Error('Cannot change book identity.');
     const book = ledger.validate(b),
       payload = JSON.stringify(book);
     if (Buffer.byteLength(payload) > 48 * 1024 * 1024)
@@ -209,7 +260,9 @@ class Store {
     )
       throw Error('That business name is already taken.');
     const result = this.db
-      .prepare('UPDATE books SET name=?,payload=?,rev=rev+1 WHERE id=? AND rev=?')
+      .prepare(
+        "UPDATE books SET name=?,payload=?,rev=rev+1 WHERE id=? AND rev=? AND id=(SELECT v FROM prefs WHERE k='active')",
+      )
       .run(book.name, payload, row.id, row.rev);
     if (result.changes !== 1) throw Error('Book changed. Please reload.');
     this.pending = null;
@@ -217,28 +270,89 @@ class Store {
   }
   update(data) {
     const row = this.current(data);
-    const { name, address, registration, email } = data.profile;
-    return this.save(row, { ...row.book, name, address, registration, email });
+    const book = { ...row.book };
+    for (const key of ['name', 'address', 'registration', 'email', 'businessType', 'features']) {
+      if (Object.hasOwn(data.profile, key)) book[key] = data.profile[key];
+    }
+    return this.save(row, book);
   }
   post(data) {
     const row = this.current(data);
     const e = { ...data.entry, id: randomUUID() };
+    e.type = ledger.fields.text(e.type, 'Type', 20, true);
+    if (e.type === 'invoice') requireFeature(row.book, 'invoices');
     if (e.type === 'reversal') {
       if (!e.description?.trim()) throw Error('Enter a reason for the reversal.');
       delete e.amount;
     } else if (e.items?.length) {
-      if (e.items.some((i) => !['string', 'number'].includes(typeof i.qty) || !/^\d+$/.test(String(i.qty))))
-        throw Error('Use whole numbers for quantities.');
-      e.items = e.items.map((i) => ({
-        description: i.description,
-        qty: Number(i.qty),
-        price: ledger.parseMoney(i.price),
-      }));
-      if (e.items.some((i) => !Number.isSafeInteger(i.qty) || i.qty < 1))
-        throw Error('Use whole numbers of at least 1 for quantities.');
-      e.amount = Number(e.items.reduce((s, i) => s + BigInt(i.qty) * BigInt(i.price), 0n));
+      Object.assign(e, fromItems(e.items));
     } else e.amount = ledger.parseMoney(e.amount);
     return this.save(row, ledger.append(row.book, e));
+  }
+  delivery(data) {
+    const row = this.current(data);
+    requireFeature(row.book, 'deliveries');
+    const { date, reference, party, address, description, items } = data.order;
+    row.book.orders.push({
+      id: randomUUID(),
+      date,
+      reference,
+      party,
+      address,
+      description,
+      ...fromItems(items),
+      invoiceId: '',
+      cancelled: false,
+    });
+    return this.save(row, row.book);
+  }
+  cancelDelivery(data) {
+    const row = this.current(data);
+    pendingOrder(row.book, data.orderId).cancelled = true;
+    return this.save(row, row.book);
+  }
+  convertDelivery(data) {
+    const row = this.current(data);
+    const order = pendingOrder(row.book, data.orderId);
+    requireFeature(row.book, 'invoices');
+    const { date, due, reference, category } = data;
+    const { party, items, amount, description } = order;
+    const id = randomUUID();
+    const book = ledger.append(row.book, {
+      id,
+      type: 'invoice',
+      date,
+      due,
+      reference,
+      category,
+      party,
+      items,
+      amount,
+      description,
+    });
+    // Save the link and invoice together in a single revision-checked UPDATE.
+    book.orders.find((item) => item.id === order.id).invoiceId = id;
+    return this.save(row, book);
+  }
+  checkout(data) {
+    const row = this.current(data);
+    requireFeature(row.book, 'cashier');
+    const { date, reference, category, party } = data;
+    const { items, amount } = fromItems(data.items);
+    const tendered = ledger.parseMoney(data.tendered);
+    const entryId = randomUUID();
+    const book = ledger.append(row.book, {
+      id: entryId,
+      type: 'income',
+      date,
+      reference,
+      category,
+      party,
+      description: 'Cash sale',
+      amount,
+    });
+    book.sales.push({ entryId, items, tendered });
+    return this.save(row, book);
   }
   preview(data, str) {
     this.pending = null;
@@ -261,7 +375,9 @@ class Store {
     return this.save(row, ledger.appendMany(row.book, p.entries));
   }
   backed(row) {
-    this.db.prepare('UPDATE books SET backup=?,backrev=? WHERE id=?').run(iso(), row.rev, row.id);
+    this.db
+      .prepare('UPDATE books SET backup=?,backrev=? WHERE id=? AND rev=?')
+      .run(iso(), row.rev, row.id, row.rev);
     return this.state();
   }
 }

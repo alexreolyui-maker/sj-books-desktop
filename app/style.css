@@ -1336,3 +1336,109 @@ footer {
     break-inside: avoid;
   }
 }
+
+/* Per-business sales tools */
+.toolTitle {
+  margin: 16px 0 9px;
+  font-size: 13px;
+  font-weight: 650;
+}
+.toolTitle span {
+  font-weight: 400;
+  color: var(--muted);
+}
+.toolOptions {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 9px;
+}
+.toolOptions label {
+  margin: 0;
+  border: 1px solid var(--line);
+  background: white;
+  border-radius: 11px;
+  cursor: pointer;
+  padding: 12px;
+  font-size: 13px;
+  display: flex;
+  gap: 5px;
+  flex-direction: column;
+  align-items: stretch;
+}
+.toolOptions label:has(:checked) {
+  background: #f6f4ff;
+  border-color: #b7a9fa;
+}
+.toolOptions label:hover {
+  border-color: var(--violet);
+}
+.toolOptions span {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 3px;
+  color: var(--violet);
+}
+.toolOptions small {
+  font-size: 12px;
+  font-weight: 425;
+  line-height: 1.35;
+  color: #606581;
+}
+.settings .toolOptions {
+  grid-template-columns: 1fr;
+}
+.settings .toolOptions label {
+  display: grid;
+  grid-template-columns: 30px 1fr;
+  gap: 3px;
+  position: relative;
+  padding: 12px 35px 12px 12px;
+}
+.settings .toolOptions span {
+  grid-row: span 2;
+}
+.settings .toolOptions input {
+  position: absolute;
+  right: 15px;
+  top: calc(50% - 8px);
+}
+.cashPay {
+  margin-top: 16px;
+  gap: 12px;
+}
+.cashPay label {
+  margin: 0;
+}
+.cashPay > div {
+  margin-left: auto;
+}
+.cashPay strong {
+  display: block;
+  font-size: 20px;
+  margin-top: 4px;
+}
+.signatureLine {
+  padding: 28px 0 8px;
+  font-size: 14px;
+}
+.businessOptions select {
+  max-width: 100%;
+  width: 100%;
+}
+@media (max-height: 780px) {
+  aside {
+    padding-top: 14px;
+  }
+  nav button {
+    min-height: 34px;
+    margin-bottom: 1px;
+    padding: 8px 12px;
+  }
+  nav h6 {
+    margin: 13px 12px 5px;
+  }
+  .business {
+    margin-top: 14px;
+  }
+}

@@ -114,7 +114,7 @@ test('append is immutable, normalized and JSON-restorable', () => {
     undo('b'),
     undo('c'),
     undo('d'),
-    undo('a'),
+    undo('a', opening.date),
   ]);
   const snapshot = structuredClone(full);
   assert.deepEqual(validate(JSON.parse(JSON.stringify(full))), full);

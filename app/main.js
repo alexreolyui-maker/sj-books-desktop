@@ -7,6 +7,12 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { createUpdater } = require('./updater');
 
+// Keep preview builds and their update cache separate from the standard install.
+// Explicit profiles are used for automated tests.
+if (app.isPackaged && !app.commandLine.hasSwitch('user-data-dir')) {
+  app.setPath('userData', path.join(app.getPath('appData'), 'SJ Books Preview'));
+}
+
 function boot() {
   let publicKey = '';
   try {
