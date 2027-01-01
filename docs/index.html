@@ -15,37 +15,37 @@
   <meta property="og:type" content="website">
   <meta property="og:description" content="Try an invoice with sample data and help improve an open-source bookkeeping app for Windows and Mac.">
   <meta property="og:image" content="https://alexreolyui-maker.github.io/sj-books-desktop/assets/overview.png">
-  <meta property="og:image:alt" content="SJ Books dashboard showing the fictional Maple Studio practice company">
+  <meta property="og:image:alt" content="SJ Books Today dashboard for a fictional business">
   <meta property="og:image:width" content="1260">
   <meta property="og:image:height" content="819">
   <meta name="twitter:card" content="summary_large_image">
   <link rel="icon" href="assets/mark.svg" type="image/svg+xml">
   <link rel="preload" as="font" type="font/woff2" href="assets/inter.woff2" crossorigin>
-  <link rel="stylesheet" href="style.css?v=030">
-  <script defer src="demo.js?v=030"></script>
+  <link rel="stylesheet" href="style.css?v=040">
+  <script defer src="demo.js?v=040"></script>
 </head>
 <body>
 <header class="wrap">
   <a class="brand" href="./"><img src="assets/mark.svg" alt="" width="39" height="39">SJ Books <span>Desktop</span></a>
-  <nav aria-label="Main"><a href="assets/SJ-Books-0.2.0-Quick-Start.pdf">Guide <small>PDF</small></a><a href="https://github.com/alexreolyui-maker/sj-books-desktop">GitHub</a><a class="navcta" href="#downloads">Download</a></nav>
+  <nav aria-label="Main"><a href="https://github.com/alexreolyui-maker/sj-books-desktop/blob/main/docs/START.md">Guide</a><a href="https://github.com/alexreolyui-maker/sj-books-desktop">GitHub</a><a class="navcta" href="#downloads">Download</a></nav>
 </header>
 <main>
   <div class="hero">
     <div class="wrap split">
       <div>
-        <p class="label"><i></i> Public preview · v0.3.0</p>
+        <p class="label"><i></i> Public preview · v0.4.0</p>
         <h1>Put SJ Books<br> <em>to the test.</em></h1>
-        <p class="lead">Choose cash sales, invoices and delivery orders for each business. Work offline on Windows or Mac, with an optional AI assistant when you’re online.</p>
+        <p class="lead">Pick your business type. Track orders, stock, invoices and cash offline on Windows or Mac. Connect ChatGPT or Claude for help when you’re online.</p>
         <div class="actions"><a class="button" href="#challenge">Try an invoice</a><a href="#downloads">Get the preview</a></div>
         <p class="fine">Free and open source · No account needed for bookkeeping</p>
       </div>
       <figure>
-        <div class="screen"><img id="shot" alt="Overview of Maple Studio’s sample cash balance, expenses and unpaid invoices" src="assets/overview.png" width="1260" height="819" fetchpriority="high"></div>
+        <div class="screen"><img id="shot" alt="Today dashboard showing a fictional business’s cash trend, sales and work waiting for delivery" src="assets/overview.png" width="1260" height="819" fetchpriority="high"></div>
         <figcaption><span>Inside the app</span><div id="screens" hidden>
-          <button data-shot="overview" aria-pressed="true">Overview</button>
-          <button data-shot="cashier" aria-pressed="false">Cashier</button>
-          <button data-shot="delivery" aria-pressed="false">Delivery</button>
-          <button data-shot="import-export" aria-pressed="false">Files</button>
+          <button data-shot="overview" aria-pressed="true">Today</button>
+          <button data-shot="nature" aria-pressed="false">Setup</button>
+          <button data-shot="orders" aria-pressed="false">Orders</button>
+          <button data-shot="stock" aria-pressed="false">Stock</button>
           <button data-shot="assistant" aria-pressed="false">Assistant</button>
         </div></figcaption>
       </figure>
@@ -79,30 +79,34 @@
   </section>
   <div class="tint">
     <section class="wrap downloads" id="downloads">
-      <p class="label">Desktop downloads · v0.3.0</p>
+      <p class="label">Desktop downloads · v0.4.0</p>
       <h2>Try the preview on your computer</h2>
-      <aside><b>Use sample data only.</b> Back up before replacing Preview 0.2.0. Both previews share a data folder. Books and backups are unencrypted. Keep your original 0.1.0 backups because that version cannot read new ones. <a href="https://github.com/alexreolyui-maker/sj-books-desktop/blob/main/docs/PREVIEW-0.3.md">See test results and limitations</a>.</aside>
+      <aside><b>Use sample data only.</b> Back up each business and close earlier previews first. On first launch, 0.4.0 copies books from 0.2 or 0.3 into a separate folder. The copies don’t sync. Earlier versions can’t read new backups. Books and backups are unencrypted. <a href="https://github.com/alexreolyui-maker/sj-books-desktop/blob/main/docs/PREVIEW-0.4.md">See test results and limitations</a>.</aside>
       <div class="installers">
         <div>
           <h3>Windows</h3><p>Windows 10 or 11 · x64</p>
           <p><b>Unsigned installer.</b> We haven’t run the installer on Windows yet. Windows may warn or block it. Run setup on the PC you want to test.</p>
-          <a class="button" href="https://github.com/alexreolyui-maker/sj-books-desktop/releases/download/v0.3.0/SJ-Books-0.3.0-Windows-x64-Setup.exe">Download for Windows</a>
+          <a class="button" href="https://github.com/alexreolyui-maker/sj-books-desktop/releases/download/v0.4.0/SJ-Books-0.4.0-Windows-x64-Setup.exe">Download for Windows</a>
           <small>EXE · 159 MB</small>
         </div>
         <div>
           <h3>Mac</h3><p>macOS 13 or later · Intel and Apple silicon</p>
           <p><b>The app lacks Apple notarization.</b> It failed Apple’s distribution check on our test Mac. macOS may block it. Open the DMG and drag SJ Books Preview to Applications.</p>
-          <a class="button" href="https://github.com/alexreolyui-maker/sj-books-desktop/releases/download/v0.3.0/SJ-Books-0.3.0-Mac-Universal.dmg">Download for Mac</a>
+          <a class="button" href="https://github.com/alexreolyui-maker/sj-books-desktop/releases/download/v0.4.0/SJ-Books-0.4.0-Mac-Universal.dmg">Download for Mac</a>
           <small>DMG · 220 MB</small>
         </div>
       </div>
-      <p class="fine">Keep system protections on. If you can’t verify a download, stop. <a href="https://github.com/alexreolyui-maker/sj-books-desktop/releases/tag/v0.3.0">Release notes and checksums</a></p>
+      <p class="fine">Keep system protections on. If you can’t verify a download, stop. <a href="https://github.com/alexreolyui-maker/sj-books-desktop/releases/tag/v0.4.0">Release notes and checksums</a></p>
+      <details><summary>Which tools fit my business?</summary>
+        <p>Choose <b>Nature of business</b> during setup. Start with one of ten presets and describe your activity. A shop can use Cashier and Stock. A wholesaler can turn on orders, deliveries and invoices. Adjust the suggested tools in Settings at any time.</p>
+        <p>This preview is for one person on one computer. <a href="https://github.com/alexreolyui-maker/sj-books-desktop/blob/main/docs/ROADMAP.md">See what works and what’s still missing</a>.</p>
+      </details>
       <details><summary>Can I get help without sharing my books?</summary>
-        <p>Open <b>Assistant → Local guide</b> for offline answers. For custom questions, connect an eligible ChatGPT plan or use your own separately billed Claude API key. Each in-app question is reviewed before sending. Totals are optional. The assistant cannot change your records.</p>
+        <p>Open <b>Assistant → Local guide</b> for offline answers. For custom questions, choose ChatGPT or Claude during setup, then select <b>Create &amp; open Assistant</b>. Connect an eligible ChatGPT plan in your browser or use a separately billed Claude API key. Try <b>Help set up my business</b>. Each in-app question is reviewed before sending. Totals are optional. The assistant cannot change your records.</p>
         <p>Anyone using the same computer account can use its saved connections. Live provider sign-in still needs testing. <a href="https://github.com/alexreolyui-maker/sj-books-desktop/blob/main/docs/ASSISTANT.md">Read about setup, costs and privacy</a>.</p>
       </details>
       <details><summary>How do updates work?</summary><p>This preview is a separate download. It checks GitHub for newer signed releases at launch, on reconnect and every 12 hours while online. You choose when to install and restart. You can disable checks in Settings and keep working offline.</p></details>
-      <div class="resources"><a href="assets/SJ-Books-0.2.0-Quick-Start.pdf">Sales guide · PDF</a><a href="https://github.com/alexreolyui-maker/sj-books-desktop/releases/download/v0.3.0/SJ-Books-Sample.csv">Sample transactions · CSV</a><a href="https://github.com/alexreolyui-maker/sj-books-desktop/blob/main/docs/ASSISTANT.md">Assistant guide</a></div>
+      <div class="resources"><a href="https://github.com/alexreolyui-maker/sj-books-desktop/blob/main/docs/START.md">Setup guide</a><a href="https://github.com/alexreolyui-maker/sj-books-desktop/releases/download/v0.4.0/SJ-Books-Sample.csv">Sample transactions · CSV</a><a href="https://github.com/alexreolyui-maker/sj-books-desktop/blob/main/docs/ASSISTANT.md">Assistant guide</a></div>
     </section>
   </div>
   <section class="wrap feedback" id="feedback">
