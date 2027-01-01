@@ -1,0 +1,11 @@
+{
+  "name": "sj-books-windows",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "build": "node build.mjs"
+  },
+  "devDependencies": {
+    "@electron/fuses": "2.1.3"
+  }
+}

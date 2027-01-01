@@ -1,0 +1,5 @@
+﻿"date","type","party","description","category","amount","reference","due"
+"2026-01-03","income","Example Coffee","Design work","Sales","850.00","SALE-001",""
+"2026-01-04","expense","Example Paper","Envelopes","Supplies","24.90","EXP-001",""
+"2026-01-05","invoice","Example Design","Signage","Sales","320.00","INV-001","2026-02-04"
+"2026-01-06","bill","Example Print","Labels","Supplies","72.50","BILL-001","2026-01-20"

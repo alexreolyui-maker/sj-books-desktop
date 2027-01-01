@@ -1,0 +1,9 @@
+{
+  "name": "sj-books",
+  "productName": "SJ Books",
+  "description": "Private, local bookkeeping for small businesses",
+  "version": "0.1.0",
+  "main": "main.js",
+  "author": "SJ Books",
+  "license": "MIT"
+}
